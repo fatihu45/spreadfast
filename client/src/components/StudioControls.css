@@ -8,3 +8,54 @@
 .sf-branding-switch .quick-ad-branding{border:0;margin:12px 0 0;padding:0}.sf-branding-switch .quick-ad-branding>summary{display:none}.sf-branding-switch .quick-ad-branding-body{padding:0}.sf-branding-switch .quick-ad-branding-body>.sf-button{display:none}
 .sf-generation-progress{padding:16px;border-radius:14px;background:rgb(var(--sf-primary-soft));margin:12px 0}.sf-generation-progress>div{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:.875rem}.sf-generation-progress strong{font-weight:550}.sf-generation-progress progress{display:block;width:100%;height:6px;margin:12px 0 0;accent-color:rgb(var(--sf-primary));border-radius:8px;overflow:hidden}.sf-generation-progress p{font-size:.8125rem!important;margin:10px 0 0}.sf-generation-progress.is-compact{padding:12px}
 @media(prefers-reduced-motion:reduce){.sf-toggle::after{transition:none}}
+
+/* Native disclosures keep keyboard handling and preserve entered fields when closed. */
+details > summary.sf-disclosure-trigger,
+button.sf-disclosure-trigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  list-style: none;
+  cursor: pointer;
+}
+.sf-disclosure-trigger::-webkit-details-marker { display: none; }
+.sf-disclosure-trigger::after {
+  content: '';
+  flex: 0 0 44px;
+  height: 26px;
+  margin-left: auto;
+  border-radius: 20px;
+  background: radial-gradient(circle at center, white 0 9px, #fff 10px, transparent 11px) left 2px center / 22px 22px no-repeat, #d0d3d2;
+  transition: background-position .18s ease, background-color .18s ease;
+}
+details[open] > .sf-disclosure-trigger::after,
+.sf-disclosure-trigger[aria-expanded="true"]::after {
+  background-color: rgb(var(--sf-primary));
+  background-position: right 2px center;
+}
+.sf-generation-progress strong { display: inline-flex; align-items: center; gap: 10px; }
+.sf-generation-orbit {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 2px solid rgb(var(--sf-primary) / .18);
+  border-top-color: rgb(var(--sf-primary));
+  border-radius: 50%;
+  animation: sf-generation-spin 2.4s linear infinite;
+}
+.sf-generation-orbit::after {
+  content: '';
+  width: 15px;
+  height: 15px;
+  border: 1px solid transparent;
+  border-bottom-color: rgb(var(--sf-primary));
+  border-radius: 50%;
+}
+@keyframes sf-generation-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .sf-disclosure-trigger::after { transition: none; }
+  .sf-generation-orbit { animation: none; }
+}

@@ -79,7 +79,7 @@ export default function AICommercials({ initialTab = 'create' }) {
   const [status, setStatus] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [displayProgress, setDisplayProgress] = useState(0);
-  const [balance, setBalance] = useState({ quickAdCredits: 0, requiredCredits: TIER_COST.standard });
+  const [balance, setBalance] = useState({ quickAdCredits: null, requiredCredits: TIER_COST.standard });
   const [jobs, setJobs] = useState([]);
   const [historyPage, setHistoryPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
@@ -546,7 +546,7 @@ export default function AICommercials({ initialTab = 'create' }) {
                           <div className="sf-commercials__progress-track" aria-hidden="true"><div style={{ width: `${displayProgress}%` }} /></div>
                           <small className="sf-commercials__progress-disclaimer">Estimated progress · saved scenes are reused</small>
                         </div>
-                      ) : <><UiIcon name={isFailed ? 'alert-circle' : 'video'} />
+                      ) : rawStatus === 'pending' && job.stage !== 'awaiting_approval' ? <GenerationProgress compact job={job} /> : <><UiIcon name={isFailed ? 'alert-circle' : 'video'} />
                         <span>{job.cancelled ? 'Cancelled' : isFailed ? 'Generation paused' : 'Your video is processing'}</span></>}
                     </div>
                   )}
@@ -638,7 +638,7 @@ export default function AICommercials({ initialTab = 'create' }) {
               <small>{user?.role ? `Available credits: ${balance.quickAdCredits || 0}` : 'Log in to view your credit balance'}</small>
             </div>
 
-            <Button fullWidth size="lg" disabled={isSubmitting || resumePending || !tierAvailable} onClick={handleSubmit}>
+            <Button fullWidth size="lg" disabled={isSubmitting || resumePending || balance.quickAdCredits === null || !tierAvailable} onClick={handleSubmit}>
               <UiIcon name="sparkles" /> {isSubmitting ? 'Generating...' : `Generate commercial · ${requiredCredits} credits`}
             </Button>
             {isSubmitting && activeJob?.status === 'pending' && <button type="button" className="sf-commercials__secondary" disabled={!!cancellingId || activeJob.cancellationRequested} onClick={() => cancelJob(activeJob)}>{activeJob.cancellationRequested ? 'Cancelling...' : 'Cancel generation'}</button>}

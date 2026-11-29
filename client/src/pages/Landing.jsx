@@ -245,10 +245,10 @@ export default function LandingPage() {
             <div className="landing-faq-list">
               {faqs.map((item, idx) => (
                 <div key={item.q} className="landing-faq-item">
-                  <button type="button" id={'faq-question-' + idx}
+                  <button type="button" className="sf-disclosure-trigger" id={'faq-question-' + idx}
                     aria-expanded={openFaq === idx} aria-controls={'faq-answer-' + idx}
                     onClick={() => setOpenFaq(openFaq === idx ? null : idx)}>
-                    {item.q}<span aria-hidden="true">{openFaq === idx ? '−' : '+'}</span>
+                    {item.q}
                   </button>
                   <div id={'faq-answer-' + idx} hidden={openFaq !== idx}
                     aria-labelledby={'faq-question-' + idx} className="landing-faq-answer">{item.a}</div>

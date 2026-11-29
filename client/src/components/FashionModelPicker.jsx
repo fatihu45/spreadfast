@@ -11,7 +11,7 @@ export default function FashionModelPicker({ models, value, onChange }) {
     {selected && <div className="sf-model-summary">
       <img src={selected.image} alt={selected.label} width="44" height="56" />
       <span><strong>{selected.label}</strong><small>Your selected model</small></span>
-      <button ref={changeRef} type="button" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded?'Done':'Change model'}</button>
+      <button ref={changeRef} className="sf-disclosure-trigger" type="button" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded?'Done':'Change model'}</button>
     </div>}
     {(!selected || expanded) && <div className="sf-model-grid" aria-label="Fashion models">
       {models.map(model=><button key={model.id} type="button" aria-pressed={value===model.id} onClick={()=>choose(model.id)}>

@@ -1,3 +1,4 @@
+import GenerationProgress from '../components/GenerationProgress';
 import React, { useContext, useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { Link, useLocation } from 'react-router-dom';
@@ -80,7 +81,6 @@ export default function QuickAd({ dedicatedFashion = false, embedded = false }) 
   ];
   const normalizedStage = ({queued:'preparing_image',preparing_images:'preparing_image',generating_images:'creating_scene',generating_video:'creating_video',assembling_video:'finalizing',applying_branding:'finalizing'})[generationStage] || generationStage;
   const currentStageIndex = Math.max(0, stageSteps.findIndex(step => step.key === normalizedStage));
-  const stageLabel = stageSteps.find(step => step.key === normalizedStage)?.label || stageSteps[0].label;
   const previewImage = stageImage || (isFashionStyle ? frontPhoto?.url : product?.url) || null;
   const hasRequiredPhotos = isFashionStyle ? !!(frontPhoto?.file && backPhoto?.file) : !!product?.file;
 
@@ -530,7 +530,7 @@ export default function QuickAd({ dedicatedFashion = false, embedded = false }) 
             <p id="quick-ad-file-hint">JPG, PNG, WEBP · Up to 8 MB</p>
           </div>}
           <BrandingSwitch value={branding} onChange={setBranding} disabled={generating || !!pendingKey || brandingSaving} />
-          <details className="quick-ad-specifications sf-studio-extras"><summary>More options</summary>
+          <details className="quick-ad-specifications sf-studio-extras"><summary className="sf-disclosure-trigger">More options</summary>
             <label htmlFor="quick-ad-additional-instructions">Additional instructions <span>Optional</span></label>
             <p id="quick-ad-instructions-hint">Tell the AI what to preserve or pay attention to, such as exact fabric details, product features, colours, or styling. Your uploaded photos remain the source of truth.</p>
             <textarea id="quick-ad-additional-instructions" value={additionalInstructions} onChange={event => setAdditionalInstructions(event.target.value.slice(0, 500))} maxLength={500} rows={3} placeholder="e.g. Keep the exact embroidery and button placement. Do not add pockets or change the sleeve shape." disabled={generating || !!pendingKey || brandingSaving} aria-describedby="quick-ad-instructions-hint quick-ad-instructions-count" />
@@ -570,8 +570,8 @@ export default function QuickAd({ dedicatedFashion = false, embedded = false }) 
               onError={() => { if (stageImage) setStageImage(''); }} />
               : <figure className="sf-example-preview"><img src={styles.find(style=>style.id===styleId)?.image} alt={isFashionStyle ? "Illustrative invisible mannequin garment presentation" : "Illustrative product campaign concept"} /><figcaption><strong>Your preview starts here</strong><span>Illustrative concept · Upload your photo to make it yours.</span></figcaption></figure>}
           {stageImage && !ready && <span className="quick-ad-scene-tag">Commercial scene</span>}
-          {generating && <div className="quick-ad-processing-label"><span className="quick-ad-processing-sparkle"><UiIcon name="star" /></span><span>{stageLabel}</span></div>}
         </div>
+        {generating && <GenerationProgress job={{ generationId: pendingKey, status: 'pending', stage: generationStage }} />}
         {(generating || ready) && <ol className="quick-ad-stage-list" aria-label="Quick Ad generation progress" aria-live="polite">
           {stageSteps.map((step, index) => (
             <li key={step.key} className={ready || index < currentStageIndex ? 'is-done' : index === currentStageIndex ? 'is-active' : 'is-muted'}>
@@ -616,6 +616,7 @@ export default function QuickAd({ dedicatedFashion = false, embedded = false }) 
           {history.map(item => (
             <article key={item.generationId} className="quick-ad-history-card">
               <QuickAdHistoryVideo key={`${item.generationId}:${item.brandingRevision || 0}`} item={item} token={token} />
+              {(item.status === 'pending' || recoveringId === item.generationId) && <GenerationProgress compact job={recoveringId === item.generationId ? { ...item, status: 'pending', stage: 'finalizing' } : item} />}
               <div className="quick-ad-history-footer">
               <div className="quick-ad-history-copy">
                 <strong>{styles.find(style => style.id === item.style)?.name || item.style || 'Quick Ad'}</strong>

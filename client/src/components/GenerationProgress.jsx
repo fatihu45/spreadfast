@@ -12,8 +12,8 @@ export default function GenerationProgress({ job, compact = false }) {
     return () => clearInterval(timer);
   }, [target]);
   return <div className={`sf-generation-progress${compact ? ' is-compact' : ''}`} aria-live="polite">
-    <div><strong>{jobStatus(job)}</strong><span>{Math.min(progress, job?.status === 'completed' ? 100 : 96)}%</span></div>
+    <div><strong><i className="sf-generation-orbit" aria-hidden="true" />{jobStatus(job)}</strong><span>{Math.min(progress, job?.status === 'completed' ? 100 : 96)}%</span></div>
     <progress value={progress} max="100" aria-label="Estimated generation progress" />
-    {!compact && <p>Estimated progress. Your ad is saved in My Ads.</p>}
+    {!compact && <p>Estimated generation progress.</p>}
   </div>;
 }

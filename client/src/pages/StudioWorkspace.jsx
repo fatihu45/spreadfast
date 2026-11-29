@@ -64,6 +64,7 @@ function WorkspaceForm({ studio, card }) {
   const resultRef = useRef(null);
   const choices = (catalog || []).filter(item => item.studio === studio);
   const selected = choices.find(item => item.mode === mode);
+  const needsCredits = balance !== null && selected && balance < selected.credits;
   const pending = job?.status === 'pending';
   const locked = busy || pending || (!!jobId && !job);
   const voiceover = mode === 'auto_voiceover';
@@ -165,7 +166,7 @@ function WorkspaceForm({ studio, card }) {
   async function generate(event) {
     event.preventDefault();
     if (submitting.current || locked || !selected?.available) return;
-    if (balance < selected.credits) { setShowCredits(true); return; }
+    if (needsCredits) { setShowCredits(true); return; }
     if (!validateStudioFiles(files, selected.images) || (studio === 'auto' && files.length < 2)) { setError(studio === 'auto' ? 'Add at least two vehicle photos.' : 'Choose a valid product photo.'); return; }
     if (voiceover && script?.withinLimit === false) { setError('Shorten the sales details to fit the voiceover preview.'); return; }
     submitting.current = true; setBusy(true); setError(''); setUpload(0);
@@ -238,6 +239,7 @@ function WorkspaceForm({ studio, card }) {
     {showLegacy ? <QuickAd dedicatedFashion={studio === 'fashion'} embedded /> : jobId ? <section ref={resultRef} className="sf-studio-panel sf-job-result" aria-label="Advertisement preview">
       <h2>{job ? jobStatus(job) : 'Opening your saved ad'}</h2>
       {job?.status === 'pending' && job.stage !== 'awaiting_approval' && <GenerationProgress job={job} />}
+      {busy && job?.status === 'failed' && <GenerationProgress job={{ ...job, status: 'pending', stage: 'finalizing' }} />}
       {job?.imageUrl && job.status !== 'completed' && <img className="sf-studio-preview" src={job.imageUrl} alt="Your generated outfit or product preview" />}
       {job?.stage === 'awaiting_approval' && <><p>Check the colour, fit, embroidery and details before making your video.</p><div className="sf-result-actions"><Button disabled={busy} onClick={() => review('approve')}>{busy ? 'Saving…' : 'Approve and create video'}</Button><Button disabled={busy} variant="secondary" onClick={() => review('cancel')}>Cancel without charge</Button></div></>}
       {job?.status === 'completed' && <>{videoSource(job) ? <video className="sf-studio-preview" src={videoSource(job)} controls playsInline /> : <p>Your ad is saved. Open My Ads to load the video.</p>}<div className="sf-result-actions"><Button onClick={startAnother}>Create another ad</Button><Link to="/my-ads">View and download</Link></div></>}
@@ -245,6 +247,7 @@ function WorkspaceForm({ studio, card }) {
       {progressError && <p role="alert">{progressError} <button className="sf-text-button" onClick={() => setPollRevision(value => value + 1)}>Check again</button></p>}
       {job?.status !== 'completed' && <Link to="/my-ads">Open My Ads</Link>}
     </section> : <form onSubmit={generate} className="sf-studio-panel sf-studio-form">
+      {busy && <GenerationProgress compact job={{ status: 'pending', stage: 'uploading' }} />}
       <fieldset disabled={locked}>
         <legend>{studio === 'fashion' ? 'Your outfit' : studio === 'auto' ? 'Vehicle photos' : 'Your product'}</legend>
         <label className="sf-studio-upload"><strong>{files.length ? 'Add or change photos' : 'Choose photos'}</strong><span>{modelMode ? 'One clear front photo' : studio === 'auto' ? '2–5 views of the same vehicle' : 'Up to five views of the same product'} · Up to 8 MB each</span><input aria-label="Upload photographs" type="file" multiple={!modelMode} accept="image/jpeg,image/png,image/webp" onChange={addPhotos} /></label>
@@ -257,21 +260,21 @@ function WorkspaceForm({ studio, card }) {
         {modelMode && <><FashionModelPicker models={models} value={values.modelId} onChange={id => setValue('modelId', id)} /><p className="sf-workspace-hint">Your model keeps this studio background. You’ll review the outfit before animation.</p></>}
         {studio === 'auto' && <>
           {voiceover && vehicleIdentity(true)}
-          <details className="sf-studio-extras"><summary>{voiceover ? 'Sales details' : 'Vehicle details'} <span>Optional</span></summary>{!voiceover && vehicleIdentity(false)}
+          <details className="sf-studio-extras"><summary className="sf-disclosure-trigger">{voiceover ? 'Sales details' : 'Vehicle details'} <span>Optional</span></summary>{!voiceover && vehicleIdentity(false)}
             <div className="sf-studio-fields">{field('price', 'Price, including currency')}{field('location', 'Location')}{field('dealership', 'Dealership')}{field('mileage', 'Mileage, including unit')}{field('contact', 'Contact')}</div>
             {field('features', 'Features')}<label>Condition<select value={values.condition} onChange={event => setValue('condition', event.target.value)}><option value="">Not specified</option>{['new', 'foreign used', 'locally used'].map(value => <option key={value} value={value}>{value[0].toUpperCase() + value.slice(1)}</option>)}</select></label>
           </details>
           {voiceover && <div className="sf-narration-preview" aria-live="polite"><strong>Voiceover preview</strong><p>{script?.error ? 'The preview could not load. Your details will be checked before generation.' : script?.script || 'Add the make, model and year to preview your voiceover.'}</p>{script?.script && <small>{script.words}/32 words · {script.characters}/230 characters</small>}{script?.withinLimit === false && <p role="alert">Shorten the sales details so the complete script fits 15 seconds.</p>}</div>}
         </>}
         <BrandingSwitch value={branding} disabled={locked} onChange={value => { requestKey.current = null; setBranding(value); }} />
-        <details className="sf-studio-extras"><summary>More options</summary>{field('title', 'Ad title')}
+        <details className="sf-studio-extras"><summary className="sf-disclosure-trigger">More options</summary>{field('title', 'Ad title')}
           {!modelMode && <label>Instructions<textarea maxLength={500} value={values.instructions || ''} onChange={event => setValue('instructions', event.target.value)} placeholder="Anything we should pay attention to?" /></label>}
           {studio === 'auto' && <label className="sf-inline-check"><input type="checkbox" checked={!!values.enhance} onChange={event => setValue('enhance', event.target.checked)} />Improve photo lighting</label>}
         </details>
       </fieldset>
       {error && <p className="sf-studio-error" role="alert">{error}</p>}
       <div className="sf-studio-submit"><div><span>{selected ? `${selected.duration} seconds · ${selected.credits} ${selected.credits === 1 ? 'credit' : 'credits'}` : 'Loading pricing…'}</span><small>{balance === null ? 'Loading balance…' : `${balance} credits available`}</small></div>
-        <Button type="submit" disabled={locked || !selected?.available || balance === null || (!files.length && balance >= selected?.credits) || (modelMode && !values.modelId && balance >= selected?.credits)}>{busy ? `Uploading · ${upload}%` : 'Generate video'}</Button>
+        <Button type="submit" formNoValidate={!!needsCredits} disabled={locked || !selected?.available || balance === null || (!needsCredits && (!files.length || (modelMode && !values.modelId)))}>{busy ? `Uploading · ${upload}%` : 'Generate video'}</Button>
       </div>
       {catalog && !selected?.available && <p role="status" className="sf-workspace-hint">This presentation isn’t available yet. You can explore the options above.</p>}
     </form>}

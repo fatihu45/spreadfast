@@ -60,6 +60,6 @@ export default function Studios() {
     <div className="sf-studio-topline"><p className="sf-studio-eyebrow">SpreadFast Studios</p><Link className="sf-studio-balance" to="/quickads/credits">{balanceError ? 'View your credits' : balance === null ? 'Loading credits…' : `${balance} credits available`}<span aria-hidden="true">＋</span></Link></div>
     <header className="sf-studios-intro"><h1>What are you advertising today?</h1><p>Choose a studio. Add your photos. Make it yours.</p></header>
     <StudioCards />
-    <details className="sf-studio-help"><summary>New here? How it works</summary><ol><li><strong>Upload</strong> a clear product photo.</li><li><strong>Customize</strong> the look and optional branding.</li><li><strong>Generate</strong>, review and download your ad.</li></ol><p>Images above are illustrative concepts.</p></details>
+    <details className="sf-studio-help"><summary className="sf-disclosure-trigger">New here? How it works</summary><ol><li><strong>Upload</strong> a clear product photo.</li><li><strong>Customize</strong> the look and optional branding.</li><li><strong>Generate</strong>, review and download your ad.</li></ol><p>Images above are illustrative concepts.</p></details>
   </main>;
 }

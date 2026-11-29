@@ -46,7 +46,7 @@ export default function QuickAdBranding({ value, onChange, disabled, expanded = 
     setError(''); onChange({ ...value, mode: 'logo', file });
   }
   return <details className="quick-ad-branding" open={expanded || undefined}>
-    <summary>{title}<span>Optional</span></summary>
+    <summary className="sf-disclosure-trigger">{title}<span>Optional</span></summary>
     <div className="quick-ad-branding-body">
       <div className="quick-ad-branding-choices" role="group" aria-label="Branding type">
         <button type="button" disabled={disabled} aria-pressed={value.mode === 'name'} onClick={() => { setError(''); onChange({ ...value, mode: 'name' }); }}>Business name</button>

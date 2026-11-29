@@ -109,3 +109,16 @@ test('starting another finished studio ad uses a fresh idempotency key', async (
     expect(axios.post.mock.calls[0][2].headers['Idempotency-Key']).not.toBe(axios.post.mock.calls[1][2].headers['Idempotency-Key']);
   } finally { await act(async () => root.render(null)); URL.createObjectURL = create; URL.revokeObjectURL = revoke; }
 });
+
+test('low-credit auto voiceover opens checkout before required vehicle fields are validated', async () => {
+  process.env.REACT_APP_PREVIEW_UNRELEASED_STUDIOS = 'true';
+  axios.get.mockResolvedValue({data:{quickAdCredits:0, modes:[{studio:'auto', mode:'auto_voiceover', available:true, credits:7}]}});
+  await mountWorkspace('/studios/auto');
+  await act(async () => [...host.querySelectorAll('button')].find(button => button.textContent.startsWith('With voiceover')).click());
+  const submit = host.querySelector('button[type="submit"]');
+  expect(submit.formNoValidate).toBe(true);
+  expect(host.querySelector('input[required]').value).toBe('');
+  await act(async () => submit.click());
+  expect(host.querySelector('dialog a').getAttribute('href')).toBe('/quickads/credits');
+  expect(axios.post.mock.calls.some(([url]) => url.endsWith('/jobs'))).toBe(false);
+});
