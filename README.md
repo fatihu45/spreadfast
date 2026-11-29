@@ -1,142 +1,45 @@
-# SpreadFast — AI-Powered Advertising Platform
+# SpreadFast
 
-SpreadFast helps businesses create AI-powered video ads from just a product image
+SpreadFast helps small businesses turn product photos into video ads for social media. A fashion designer can show a kaftan from the front and back, while a food seller can turn a single photo of a dish into a short video for WhatsApp or Instagram.
 
-## Project Structure
+[Try SpreadFast](https://tryspreadfast.com)
 
-```
-/spreadfast
-  /client           # React frontend with TailwindCSS
-  /server           # Node.js/Express backend
-  /server/data      # JSON data storage
-```
+## What you can create
 
-## Features
+| Studio | Start with | What you get |
+| --- | --- | --- |
+| AI Commercial | A product photo and a short brief | A three-scene video ad with an opening, a product showcase, and a closing. Add your logo or contact details if you want them in the ad. |
+| Fashion Studio | Front and back photos of the same garment | A five-second fashion video that presents the outfit on an invisible mannequin. Select Fashion Studio inside Quick Ad. |
+| Quick Ad | One product photo | A five-second product video in your chosen style, ready to download and share. |
 
-✅ **Landing Page** - Beautiful hero section with "How It Works" guide
-✅ **Company Dashboard** - Create ad campaigns with all details
-✅ **Promoter Signup** - Join as promoter with social media handles
-✅ **Campaign Marketplace** - Browse and join campaigns
-✅ **Submit Proof Page** - Upload proof of posting
-✅ **Admin Dashboard** - Approve/Reject submissions and manage campaigns
+Sign in, choose a format, and upload your photos. You can buy generation credits in naira through Paystack. Open **My Ads** to follow a generation, revisit previous ads, or download a finished video.
 
-## Tech Stack
+## Studio expansion
 
-- **Frontend**: React 18 + React Router + TailwindCSS
-- **Backend**: Node.js + Express
-- **Database**: JSON file storage (no external DB needed for MVP)
-- **API**: RESTful endpoints
+The [studio expansion](https://github.com/fatihu45/spreadfast/pull/39) brings the three formats into one Create workspace and adds an AI model option to Fashion Studio. With that option, you review the outfit on the model before generating the video.
 
-## Installation & Setup
+**Auto Studio** (vehicle showcases) and **Product Studio** (product videos for items such as bags and shoes) are marked **Coming soon** in the expansion while testing continues.
 
-### Backend Setup
+## Local development
+
+The React frontend lives in `client/`. The Node.js and Express backend lives in `server/` and uses MongoDB for accounts, credits, and generation records.
+
+Use Node.js 22 LTS or newer. Set `REACT_APP_API_URL=http://localhost:5000` in `client/.env.local`. Configure `MONGODB_URI` and `JWT_SECRET` in `server/.env`. Live video generation, media storage, and checkout also require their respective provider credentials on the server.
+
+Start the API in one terminal:
 
 ```bash
 cd server
-npm install
+npm ci
 npm start
 ```
-Server runs on `http://localhost:5000`
 
-### Frontend Setup
+Start the frontend in another terminal from the repository root:
 
 ```bash
 cd client
-npm install
+npm ci
 npm start
 ```
-Client runs on `http://localhost:3000`
 
-## API Endpoints
-
-### Campaigns
-- `GET /api/campaigns` - Get all campaigns
-- `POST /api/campaigns` - Create new campaign
-
-### Users
-- `POST /api/users` - Register new promoter
-- `GET /api/users` - Get all users
-
-### Submissions
-- `GET /api/submissions` - Get all submissions
-- `POST /api/submissions` - Submit proof of posting
-- `PATCH /api/submissions/:id` - Approve/Reject submission
-
-## Data Structure
-
-### Campaign
-```json
-{
-  "id": "uuid",
-  "name": "Campaign Name",
-  "description": "Description",
-  "image": "Image URL",
-  "caption": "Post caption",
-  "platform": "Instagram|TikTok|X|WhatsApp",
-  "budget": 1000,
-  "duration": "7 days",
-  "createdAt": "ISO timestamp"
-}
-```
-
-### User
-```json
-{
-  "id": "uuid",
-  "name": "Name",
-  "email": "email@example.com",
-  "phone": "+1234567890",
-  "instagram": "@username",
-  "tiktok": "@username",
-  "twitter": "@username",
-  "createdAt": "ISO timestamp"
-}
-```
-
-### Submission
-```json
-{
-  "id": "uuid",
-  "campaignId": "campaign uuid",
-  "userName": "Name",
-  "platform": "Instagram|TikTok|X|WhatsApp",
-  "screenshot": "Image URL",
-  "postLink": "Post URL",
-  "status": "Pending|Approved|Rejected",
-  "createdAt": "ISO timestamp"
-}
-```
-
-## Pages & Routes
-
-- `/` - Landing page
-- `/company` - Create campaign
-- `/signup` - Join as promoter
-- `/campaigns` - Browse campaigns
-- `/submit` - Submit proof of posting
-- `/admin` - Admin dashboard (no auth needed for MVP)
-
-## Color Scheme
-
-- Primary: `#1B5E20` (Dark Green)
-- Dark: `#000000`
-- Light: `#FFFFFF`
-
-## Notes
-
-- MVP level - no authentication required
-- Simple, manual approval process
-- Data stored in JSON files
-- No payment integration yet
-- Mobile responsive design
-- Clean, minimal UI
-
-## Future Enhancements
-
-- User authentication & accounts
-- Payment integration
-- Performance tracking
-- Analytics dashboard
-- Automated verification
-- Multiple user roles
-- Email notifications
+Open [localhost:3000](http://localhost:3000). Run `npm test` from either directory to run its test suite, or `npm run build` from `client/` to build the frontend.
