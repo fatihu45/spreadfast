@@ -29,9 +29,16 @@ function videoSource(job) {
 }
 export default function StudioWorkspace() {
   const { studio } = useParams();
+  const card = STUDIO_CARDS.find(item => item.id === studio);
+  if (card?.comingSoon && process.env.REACT_APP_PREVIEW_UNRELEASED_STUDIOS !== 'true') {
+    return <main className="sf-studios"><h1>{card.name}</h1><p>Coming soon</p><Link to="/create">Explore all studios</Link></main>;
+  }
+  return <WorkspaceForm studio={studio} card={card} />;
+}
+
+function WorkspaceForm({ studio, card }) {
   const [params, setParams] = useSearchParams();
   const { token, user } = useContext(AuthContext);
-  const card = STUDIO_CARDS.find(item => item.id === studio);
   const storage = `spreadfast-studio:${user?.id}:${studio}`;
   const [catalog, setCatalog] = useState(null);
   const [catalogError, setCatalogError] = useState(false);
