@@ -133,7 +133,7 @@ function publicGeneration(generation, user) {
     ...accountSummary(user) };
   if (generation.provider === 'ai-commercials' && generation.commercialDetails) {
     result.completedScenes = (generation.sceneAssets || []).filter(scene => scene.videoPublicId).length;
-    result.totalScenes = 3;
+    result.totalScenes = generation.creativePlan?.scenes?.length || (generation.commercialDetails.tier === 'premium' ? 4 : 3);
     result.productName = generation.commercialDetails.productName;
     result.brandName = generation.commercialDetails.brandName;
     result.contact = generation.commercialDetails.contact;

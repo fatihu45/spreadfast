@@ -55,8 +55,9 @@ test('Veo receives the scene image, motion direction, tier model, and narration 
     signal: new AbortController().signal
   });
   assert.equal(generated.videoUrl, 'https://fal.example/scene.mp4');
-  assert.equal(generated.model, VEO_MODELS.premium);
-  assert.equal(fal.calls[0][1], VEO_MODELS.premium);
+  assert.equal(generated.model, VEO_MODELS.standard);
+  assert.equal(VEO_MODELS.premium, VEO_MODELS.standard);
+  assert.equal(fal.calls[0][1], VEO_MODELS.standard);
   assert.equal(fal.calls[0][2].input.image_url, 'https://media.example/scene.png');
   assert.equal(fal.calls[0][2].input.generate_audio, true);
   assert.equal(fal.calls[0][2].input.duration, '8s');
@@ -89,6 +90,9 @@ test('creative scene validation enforces timing, distinct narration, and complet
   const { normalizeScenes } = require('../services/aiCommercialProviders');
   const scenes = [1, 2, 3].map(i => ({ imagePrompt: `Image ${i}`, motionPrompt: `Motion ${i}`, narration: `Scene ${i}`, durationSeconds: 99 }));
   assert.deepEqual(normalizeScenes(scenes).map(s => s.durationSeconds), [6, 8, 8]);
+  const four = [1, 2, 3, 4].map(i => ({ imagePrompt: `Image ${i}`, motionPrompt: `Motion ${i}`, narration: `Scene ${i}`, durationSeconds: 8 }));
+  assert.deepEqual(normalizeScenes(four, 4).map(s => s.durationSeconds), [6, 8, 8, 8]);
+  assert.throws(() => normalizeScenes(scenes, 4), /Expected 4/);
   assert.equal(normalizeScenes(scenes)[1].narration, 'Scene 2');
   assert.throws(() => normalizeScenes([{}, ...scenes.slice(1)]), /directions/);
   scenes[0].narration = Array(20).fill('word').join(' ');

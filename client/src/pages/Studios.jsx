@@ -5,13 +5,13 @@ import { AuthContext } from '../context/AuthContext';
 import { quickAdsBaseUrl, quickAdsAuth, quickAdsUrl } from '../utils/quickAdsApi';
 import './Studios.css';
 export const STUDIO_CARDS = [
-  { id: 'commercial', name: 'AI Commercial', eyebrow: 'A bigger story for your brand.', description: 'A complete video advert, told across three scenes. Bring your brand story to life with AI creative direction.', duration: 'Up to 24 seconds', image: '/studios/commercial-story.webp', alt: 'Nigerian presenter introducing a drink in a cinematic café commercial', to: '/ai-commercials' },
+  { id: 'commercial', name: 'AI Commercial', eyebrow: 'A bigger story for your brand.', description: 'A complete video advert. Standard is three scenes (22 seconds). Premium is four scenes (30 seconds).', duration: '22–30 seconds', image: '/studios/commercial-story.webp', alt: 'Nigerian presenter introducing a drink in a cinematic café commercial', to: '/ai-commercials' },
   { id: 'fashion', name: 'Fashion Studio', eyebrow: 'Let the details do the talking.', description: 'Bring your collection to life. Choose an invisible mannequin or an AI model.', duration: '5–10 seconds', image: '/studios/fashion.webp', alt: 'Fashion model wearing an emerald dress in an architectural studio', to: '/studios/fashion', cost: 1 },
   { id: 'quick', name: 'Quick Ad', eyebrow: 'A little photo. A big impression.', description: 'Make your next post a five-second product moment.', duration: '5 seconds', image: '/studios/quick.webp', alt: 'Jollof rice, grilled chicken and plantain in a softly lit studio', to: '/quick-ad', cost: 1 },
   { id: 'auto', comingSoon: true, name: 'Auto Studio', eyebrow: 'Give every angle its moment.', description: 'Turn vehicle photos into a cinematic showcase, with optional narration.', duration: '10–15 seconds', image: '/studios/auto.webp', alt: 'Graphite SUV photographed in a minimalist architectural studio', to: '/studios/auto' },
   { id: 'product', comingSoon: true, name: 'Product Studio', eyebrow: 'Small details. Beautifully seen.', description: 'Put bags, shoes, jewellery and everyday essentials in the spotlight.', duration: '5 seconds', image: '/studios/product.webp', alt: 'Leather handbag and cream shoes on a limestone display', to: '/studios/product' }
 ];
-const conciseDescriptions = { quick: 'One photo. A short product video.', fashion: 'Show outfits on a mannequin or model.', auto: 'Vehicle showcases, with optional voiceover.', product: 'Bags, shoes and products in the spotlight.', commercial: 'A complete video advert in three scenes.' };
+const conciseDescriptions = { quick: 'One photo. A short product video.', fashion: 'Show outfits on a mannequin or model.', auto: 'Vehicle showcases, with optional voiceover.', product: 'Bags, shoes and products in the spotlight.', commercial: 'Three scenes (22s) or four scenes (30s).' };
 
 export function StudioCards({ marketing = false }) {
   const { user } = useContext(AuthContext) || {};
