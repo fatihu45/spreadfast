@@ -111,7 +111,7 @@ export default function Register() {
             <span className="sf-signup-role-icon"><UiIcon name={option.icon} /></span><span className="sf-signup-role-copy"><strong>{option.title}</strong><span>{option.description}</span></span>
             <input type="radio" name="account-role" value={option.value} checked={role === option.value} onChange={() => setRole(option.value)} />
           </label>)}</div>
-          {role === 'promoter' && <details className="sf-signup-social"><summary>Add social profiles <span>(optional)</span></summary><div>
+          {role === 'promoter' && <details className="sf-signup-social"><summary className="sf-disclosure-trigger">Add social profiles <span>(optional)</span></summary><div>
             {Object.entries({ tiktok: 'TikTok handle', instagram: 'Instagram handle', twitter: 'X (Twitter) handle', facebook: 'Facebook URL', youtube: 'YouTube channel URL' }).map(([platform, label]) => <FormField label={label} key={platform}><Input type="text" value={socialMedia[platform]} onChange={event => handleSocialMediaChange(platform, event.target.value)} /></FormField>)}
           </div></details>}
           <div className="sf-signup-consent"><input id="signup-consent" type="checkbox" checked={agreedToTerms} onChange={event => setAgreedToTerms(event.target.checked)} required />

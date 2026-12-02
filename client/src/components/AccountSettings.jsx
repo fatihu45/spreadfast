@@ -37,7 +37,7 @@ export default function AccountSettings() {
       <input id="account-name" className="sf-control" value={name} onChange={event => setName(event.target.value)} maxLength={100} required />
       <Button disabled={busy} type="submit">Save profile</Button>
     </form>
-    <details><summary>Change password</summary>
+    <details><summary className="sf-disclosure-trigger">Change password</summary>
       <form className="sf-stack" onSubmit={event => save(event, true)}>
         <label htmlFor="account-current-password">Current password</label>
         <input id="account-current-password" className="sf-control" type="password" autoComplete="current-password" value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} required />

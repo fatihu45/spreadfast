@@ -260,5 +260,5 @@ async function generateVeoClip({ imageUrl, prompt, tier = 'standard', durationSe
   return { videoUrl, requestId, model: model || VEO_MODELS[tier] };
 }
 
-module.exports = { normalizeScenes, createCreativePlan, generateNanoBananaImage, generateVeoClip, runQueuedFalJob, IMAGE_MODEL, VEO_MODELS };
+module.exports = { singleSubmissionFetch, normalizeScenes, createCreativePlan, generateNanoBananaImage, generateVeoClip, runQueuedFalJob, IMAGE_MODEL, VEO_MODELS };
 

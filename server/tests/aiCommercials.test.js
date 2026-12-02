@@ -419,6 +419,7 @@ test('legacy paid jobs retain stored six-second closing scenes on finalization r
   const f = await fixture(t, { failAssembly: true });
   await fetch(`${f.base}/api/ai-commercials/generate`, { method: 'POST', body: form() });
   const [job] = await f.db.QuickAdGeneration.find({ userId: 'owner' });
+  job.sceneAssets[0].durationSeconds = 6;
   job.sceneAssets[2].durationSeconds = 6;
   await f.db.QuickAdGeneration.updateOne({ id: job.id }, { $set: { sceneAssets: job.sceneAssets } });
   const { claimFinalization } = require('../services/aiCommercialRecovery');
