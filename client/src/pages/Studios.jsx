@@ -14,6 +14,7 @@ export const STUDIO_CARDS = [
 const conciseDescriptions = { quick: 'One photo. A short product video.', fashion: 'Show outfits on a mannequin or model.', auto: 'Vehicle showcases, with optional voiceover.', product: 'Bags, shoes and products in the spotlight.', commercial: 'A complete video advert in three scenes.' };
 
 export function StudioCards({ marketing = false }) {
+  const { user } = useContext(AuthContext) || {};
   const [catalog, setCatalog] = useState(null);
   useEffect(() => {
     if (!process.env.REACT_APP_API_URL) return undefined;
@@ -27,13 +28,15 @@ export function StudioCards({ marketing = false }) {
     const modes = (catalog || []).filter(m => m.studio === card.id && m.available);
     const cost = card.cost || (modes.length ? Math.min(...modes.map(m => m.credits)) : null);
     const price = cost ? `From ${cost} credit${cost > 1 ? 's' : ''}` : 'See pricing';
-    const Row = card.comingSoon ? 'div' : Link;
-    const linkProps = card.comingSoon ? {} : { to: card.to, 'aria-label': `Open ${card.name}` };
+    const privatePreview = card.comingSoon && !marketing && user?.isAdmin;
+    const unavailable = card.comingSoon && !privatePreview;
+    const Row = unavailable ? 'div' : Link;
+    const linkProps = unavailable ? {} : { to: card.to, 'aria-label': `Open ${card.name}` };
     if (!marketing) return <article className="sf-studio-card sf-studio-row" key={card.id}>
       <Row className="sf-studio-row__link" {...linkProps}>
         <img src={card.image} alt="" width="88" height="88" loading={index < 3 ? 'eager' : 'lazy'} decoding="async" />
-        <div className="sf-studio-row__copy"><h2>{card.name}</h2><p>{conciseDescriptions[card.id]}</p><small>{card.duration} · {card.comingSoon ? 'Coming soon' : price}</small></div>
-        {!card.comingSoon && <span className="sf-studio-row__chevron" aria-hidden="true">›</span>}
+        <div className="sf-studio-row__copy"><h2>{card.name}</h2><p>{conciseDescriptions[card.id]}</p><small>{card.duration} · {privatePreview ? 'Private preview' : unavailable ? 'Coming soon' : price}</small></div>
+        {!unavailable && <span className="sf-studio-row__chevron" aria-hidden="true">›</span>}
       </Row>
     </article>;
     return <article className={`sf-studio-card sf-studio-card--${card.id}`} key={card.id}>
