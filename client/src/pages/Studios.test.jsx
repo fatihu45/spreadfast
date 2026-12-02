@@ -11,7 +11,7 @@ jest.mock('axios',()=>({get:jest.fn(),patch:jest.fn(),delete:jest.fn(),post:jest
 jest.mock('../components/QuickAdHistoryVideo',()=>()=> <div>Video preview</div>);
 let host,root;
 beforeEach(()=>{global.IS_REACT_ACT_ENVIRONMENT=true;Object.defineProperty(window,'crypto',{configurable:true,value:{getRandomValues:bytes=>require('crypto').randomFillSync(bytes)}});HTMLDialogElement.prototype.showModal=jest.fn();HTMLDialogElement.prototype.close=jest.fn();process.env.REACT_APP_API_URL='https://api.test';host=document.createElement('div');document.body.appendChild(host);root=createRoot(host);axios.get.mockReset();axios.post.mockReset();axios.delete.mockReset();localStorage.clear();});
-afterEach(()=>{delete process.env.REACT_APP_PREVIEW_UNRELEASED_STUDIOS;act(()=>root.unmount());host.remove();jest.restoreAllMocks();});
+afterEach(()=>{act(()=>root.unmount());host.remove();jest.restoreAllMocks();});
 // React DOM createRoot requires act; this suite does not use Testing Library render.
 // eslint-disable-next-line testing-library/no-unnecessary-act
 async function mountScreen(component){await act(async()=>root.render(<MemoryRouter><AuthContext.Provider value={{user:{id:'owner',role:'company'},token:'token'}}>{component}</AuthContext.Provider></MemoryRouter>));}
@@ -48,12 +48,11 @@ test.each(['auto','product'])('unreleased %s deep link shows a notice before loa
 });
 
 test('uploads can be removed and the chooser resets so the same photo can be selected again', async () => {
-  process.env.REACT_APP_PREVIEW_UNRELEASED_STUDIOS = 'true';
   const originalCreate=URL.createObjectURL, originalRevoke=URL.revokeObjectURL;
   URL.createObjectURL=jest.fn(()=> 'blob:preview'); URL.revokeObjectURL=jest.fn();
   axios.get.mockImplementation(url=>Promise.resolve({data:url.includes('catalog')?{modes:[{studio:'product',mode:'product_studio',available:true,credits:1,images:5,duration:5}],models:[]}:{quickAdCredits:12}}));
   try {
-    await act(async()=>root.render(<MemoryRouter initialEntries={['/studios/product']}><AuthContext.Provider value={{user:{id:'owner',role:'company'},token:'token'}}><Routes><Route path="/studios/:studio" element={<StudioWorkspace />} /></Routes></AuthContext.Provider></MemoryRouter>));
+    await act(async()=>root.render(<MemoryRouter initialEntries={['/studios/product']}><AuthContext.Provider value={{user:{id:'owner',role:'company',isAdmin:true},token:'token'}}><Routes><Route path="/studios/:studio" element={<StudioWorkspace />} /></Routes></AuthContext.Provider></MemoryRouter>));
     const input=host.querySelector('input[type="file"]');
     Object.defineProperty(input,'files',{configurable:true,value:[new File(['image'],'product.png',{type:'image/png'})]});
     await act(async()=>input.dispatchEvent(new Event('change',{bubbles:true})));
@@ -66,8 +65,8 @@ test('uploads can be removed and the chooser resets so the same photo can be sel
   } finally { await act(async()=>root.render(null));URL.createObjectURL=originalCreate;URL.revokeObjectURL=originalRevoke; }
 });
 
-async function mountWorkspace(path) {
-  await act(async () => root.render(<MemoryRouter initialEntries={[path]}><AuthContext.Provider value={{ user: { id: 'owner', role: 'company' }, token: 'token' }}><Routes><Route path="/studios/:studio" element={<StudioWorkspace />} /></Routes></AuthContext.Provider></MemoryRouter>));
+async function mountWorkspace(path, isAdmin = false) {
+  await act(async () => root.render(<MemoryRouter initialEntries={[path]}><AuthContext.Provider value={{ user: { id: 'owner', role: 'company', isAdmin }, token: 'token' }}><Routes><Route path="/studios/:studio" element={<StudioWorkspace />} /></Routes></AuthContext.Provider></MemoryRouter>));
 }
 test('restored fashion approval stays visible and resumes the existing job', async () => {
   let approved = false;
@@ -81,9 +80,8 @@ test('restored fashion approval stays visible and resumes the existing job', asy
   expect(host.textContent).toContain('Waiting to start');
 });
 test('insufficient studio credits open purchase dialog without starting a generation', async () => {
-  process.env.REACT_APP_PREVIEW_UNRELEASED_STUDIOS = 'true';
   axios.get.mockImplementation(url => Promise.resolve({ data: url.includes('catalog') ? { modes: [{ studio: 'product', mode: 'product_studio', available: true, credits: 1, images: 5 }], models: [] } : { quickAdCredits: 0 } }));
-  await mountWorkspace('/studios/product');
+  await mountWorkspace('/studios/product', true);
   const submit = host.querySelector('button[type="submit"]');
   expect(submit.disabled).toBe(false);
   await act(async () => submit.click());
@@ -91,14 +89,13 @@ test('insufficient studio credits open purchase dialog without starting a genera
   expect(axios.post).not.toHaveBeenCalled();
 });
 test('starting another finished studio ad uses a fresh idempotency key', async () => {
-  process.env.REACT_APP_PREVIEW_UNRELEASED_STUDIOS = 'true';
   const create = URL.createObjectURL, revoke = URL.revokeObjectURL;
   URL.createObjectURL = jest.fn(() => 'blob:preview'); URL.revokeObjectURL = jest.fn();
   const completed = { success: true, generationId: 'first', status: 'completed', quickAdCredits: 8, generationMode: 'product_studio' };
   axios.get.mockImplementation(url => Promise.resolve({ data: url.includes('catalog') ? { modes: [{ studio: 'product', mode: 'product_studio', available: true, credits: 1, images: 5 }], models: [] } : url.includes('/generations/') ? completed : { quickAdCredits: 8 } }));
   axios.post.mockResolvedValue({ data: completed });
   try {
-    await mountWorkspace('/studios/product');
+    await mountWorkspace('/studios/product', true);
     const input = host.querySelector('input[type="file"]');
     Object.defineProperty(input, 'files', { configurable: true, value: [new File(['image'], 'shoe.png', { type: 'image/png' })] });
     await act(async () => input.dispatchEvent(new Event('change', { bubbles: true })));
@@ -111,9 +108,8 @@ test('starting another finished studio ad uses a fresh idempotency key', async (
 });
 
 test('low-credit auto voiceover opens checkout before required vehicle fields are validated', async () => {
-  process.env.REACT_APP_PREVIEW_UNRELEASED_STUDIOS = 'true';
   axios.get.mockResolvedValue({data:{quickAdCredits:0, modes:[{studio:'auto', mode:'auto_voiceover', available:true, credits:7}]}});
-  await mountWorkspace('/studios/auto');
+  await mountWorkspace('/studios/auto', true);
   await act(async () => [...host.querySelectorAll('button')].find(button => button.textContent.startsWith('With voiceover')).click());
   const submit = host.querySelector('button[type="submit"]');
   expect(submit.formNoValidate).toBe(true);
