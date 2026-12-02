@@ -661,8 +661,12 @@ app.post('/api/payments/webhook', express.raw({ type: 'application/json' }), asy
 
 
 
-// ==================== STATIC FILES ====================
-app.use('/uploads', express.static(uploadsDir));
+// Legacy promoter brand files remain on disk for the authenticated brand-asset
+// upload and delete routes. They are not published: Quick Ad, Studios, AI
+// Commercial, /create, Paystack, auth, and email never read this path.
+app.use('/uploads', (req, res) => {
+  res.status(404).json({ success: false, message: 'Not found' });
+});
 
 // ==================== TEST EMAIL ====================
 // ==================== HEALTH CHECK ====================
@@ -678,8 +682,6 @@ app.get('/api/health', (req, res) => {
 
 // ==================== AUTH MIDDLEWARE ====================
 const { authenticateToken } = require('./middleware/auth');
-const optionalAuthentication = (req, res, next) => req.headers.authorization
-  ? authenticateToken(req, res, next) : next();
 const quickAdsRoute = require('./routes/quickAds');
 const aiCommercialsRoute = require('./routes/aiCommercials');
 app.use('/api/studios', require('./routes/studios').createStudiosRouter());
@@ -1235,7 +1237,7 @@ app.delete('/api/campaigns/:campaignId/brand-assets/:assetIndex', authenticateTo
   }
 });
 
-app.get('/api/campaigns', optionalAuthentication, async (req, res) => {
+app.get('/api/campaigns', authenticateToken, async (req, res) => {
   try {
     const campaigns = await DB.Campaign.find({});
     res.json({ success: true, campaigns: campaigns.map(campaign => campaignView(campaign, req.user)) });
@@ -1245,8 +1247,11 @@ app.get('/api/campaigns', optionalAuthentication, async (req, res) => {
   }
 });
 
-app.get('/api/campaigns/company/:companyId', optionalAuthentication, async (req, res) => {
+app.get('/api/campaigns/company/:companyId', authenticateToken, async (req, res) => {
   try {
+    if (req.user.id !== req.params.companyId && !isAdmin(req.user)) {
+      return res.status(403).json({ success: false, message: 'Campaign owner access required' });
+    }
     const campaigns = await DB.Campaign.find({ companyId: req.params.companyId });
     res.json({ success: true, campaigns: campaigns.map(campaign => campaignView(campaign, req.user)) });
   } catch (error) {
@@ -1356,7 +1361,7 @@ app.get('/api/campaigns/:campaignId/submissions', authenticateToken, async (req,
   }
 });
 
-app.get('/api/campaigns/:campaignId', optionalAuthentication, async (req, res) => {
+app.get('/api/campaigns/:campaignId', authenticateToken, async (req, res) => {
   try {
     const campaign = await DB.Campaign.findOne({ id: req.params.campaignId });
     if (!campaign) return res.status(404).json({ success: false, message: 'Campaign not found' });
@@ -1735,12 +1740,18 @@ app.post('/api/campaigns/:campaignId/assets/upload', authenticateToken, upload.a
   }
 });
 
-// GET /api/campaigns/:campaignId/assets/preview — public, no auth, for campaign cards
-app.get('/api/campaigns/:campaignId/assets/preview', async (req, res) => {
+// GET /api/campaigns/:campaignId/assets/preview — owner, subscribed promoter, or admin
+app.get('/api/campaigns/:campaignId/assets/preview', authenticateToken, async (req, res) => {
   try {
     const { campaignId } = req.params;
     const campaign = await DB.Campaign.findOne({ id: campaignId });
     if (!campaign) return res.status(404).json({ success: false, message: 'Campaign not found' });
+
+    const isOwner = campaign.companyId === req.user.id;
+    const isSubscribed = campaign.subscribedPromoters?.some(p => p.promoterId === req.user.id);
+    if (!isOwner && !isSubscribed && !isAdmin(req.user)) {
+      return res.status(403).json({ success: false, message: 'Subscribe to this campaign to access assets' });
+    }
 
     const assets = await DB.CampaignAsset.find({ campaign_id: campaignId, is_active: true });
     const preview = assets.slice(0, 3).map(a => ({

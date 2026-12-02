@@ -39,8 +39,8 @@ PORT=5000
 NODE_ENV=development
 JWT_SECRET=your-super-secret-key-change-this-in-production
 CORS_ORIGIN=http://localhost:3000
-PAYSTACK_SECRET_KEY=sk_test_3744821421c009ec59a82921030e9bcb436465d5
-PAYSTACK_PUBLIC_KEY=pk_test_0a12d7486e3b3539965e7e776e565b1fdce047f8
+PAYSTACK_SECRET_KEY=sk_test_xxx
+PAYSTACK_PUBLIC_KEY=pk_test_xxx
 ADMIN_EMAIL=tryspreadfast@gmail.com
 ```
 
@@ -51,7 +51,7 @@ ADMIN_EMAIL=tryspreadfast@gmail.com
 4. Copy Secret Key and Public Key
 5. Add to this `.env` file
 
-test secret  key: sk_test_3744821421c009ec59a82921030e9bcb436465d5
+test secret  key: sk_test_xxx
 ---
 
 ## Step 3: Update Backend Structure

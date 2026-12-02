@@ -5,7 +5,7 @@
 You now have a complete brand asset upload system with Cloudinary! Here's what was added:
 
 ### Backend
-- ✅ Cloudinary integration (dfrffeugj account)
+- ✅ Cloudinary integration
 - ✅ 4 API endpoints for asset management
 - ✅ MongoDB schemas for assets & subscriptions
 - ✅ Signed URL generation (24-hour expiry)
@@ -123,9 +123,9 @@ npm start
 ### Cloudinary Credentials
 Already set in `server/.env`:
 ```
-CLOUDINARY_CLOUD_NAME=dfrffeugj
-CLOUDINARY_API_KEY=321965639866157
-CLOUDINARY_API_SECRET=b4p6EFnYbBLtF34jDZ7FrC1PPB8
+CLOUDINARY_CLOUD_NAME=your_cloud_name
+CLOUDINARY_API_KEY=your_api_key
+CLOUDINARY_API_SECRET=your_api_secret
 ```
 
 ### File Limits

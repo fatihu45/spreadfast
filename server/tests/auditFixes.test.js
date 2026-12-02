@@ -28,20 +28,34 @@ test('campaign read routes apply privacy filtering and no email-test route is re
   const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
   const source = fs.readFileSync(path.join(__dirname, '../server.js'), 'utf8');
   assert.equal(source.includes("app.get('/api/test-email'"), false);
-  for (const route of ['/api/campaigns', '/api/campaigns/company/:companyId', '/api/campaigns/:campaignId']) {
+  const auth = () => {};
+  const load = route => {
     let handler;
-    const auth = () => {};
     const start = source.indexOf("app.get('" + route + "'");
     const end = source.indexOf('\n});', start) + 4;
     vm.runInNewContext(source.slice(start, end), {
       app: {get(path, middleware, callback) { assert.equal(middleware, auth); handler = callback; }},
-      optionalAuthentication: auth, campaignView, safeError, console,
+      authenticateToken: auth, isAdmin: user => user?.role === 'admin', campaignView, safeError, console,
       DB: {Campaign: {find: async () => [campaign], findOne: async () => campaign}}
     });
+    return handler;
+  };
+  for (const route of ['/api/campaigns', '/api/campaigns/:campaignId']) {
+    const handler = load(route);
     let result;
     await handler({params:{companyId:'owner', campaignId:'c'}}, {json(body){result = body;}});
     const view = result.campaign || result.campaigns[0];
     assert.equal(view.paystackReference, undefined);
     assert.deepEqual(view.subscribedPromoters, []);
   }
+  const companyHandler = load('/api/campaigns/company/:companyId');
+  let status = 200, result;
+  const res = {status(code){status = code; return this;}, json(body){result = body;}};
+  await companyHandler({params:{companyId:'owner'}, user:{id:'other', role:'promoter', email:'other@example.test'}}, res);
+  assert.equal(status, 403);
+  assert.equal(result.campaigns, undefined);
+  status = 200;
+  await companyHandler({params:{companyId:'owner'}, user:{id:'owner', role:'company', email:'owner@example.test'}}, res);
+  assert.equal(status, 200);
+  assert.equal(result.campaigns[0].id, 'c');
 });
