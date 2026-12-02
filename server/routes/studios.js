@@ -3,6 +3,7 @@ const multer = require('multer');
 const cloudinaryDefault = require('cloudinary').v2;
 const { authenticateToken } = require('../middleware/auth');
 const { quickAdAccountOnly } = require('../services/quickAdAccess');
+const { isAdmin } = require('../services/adminAccess');
 const { MODES, quote, requireMode, presets } = require('../config/studios');
 const { validate, providerUrl, narrationSummary, vehicleDetails } = require('../services/studioInputs');
 const { beginGeneration, failGeneration } = require('../services/quickAdCredits');
@@ -13,8 +14,15 @@ function createStudiosRouter({ authenticate = authenticateToken, cloudinary = cl
   const router = express.Router();
   router.get('/catalog', (req,res) => res.json({ success: true, modes: Object.keys(MODES).map(mode => quote(mode,env)), models: presets(env) }));
   router.use(authenticate, quickAdAccountOnly);
+  function canPreview(req) { return isAdmin(req.user, env); }
+  function requirePreview(req) {
+    if (!canPreview(req)) throw Object.assign(new Error('Coming soon'), { statusCode: 403, quickAdSafe: true });
+  }
+  function checkModeAccess(req, mode) {
+    if (['auto', 'product'].includes(MODES[mode]?.studio)) requirePreview(req);
+  }
   router.post('/narration-preview', (req, res) => {
-    try { res.json({ success: true, ...narrationSummary({ vehicle: vehicleDetails(req.body || {}) }) }); }
+    try { requirePreview(req); res.json({ success: true, ...narrationSummary({ vehicle: vehicleDetails(req.body || {}) }) }); }
     catch (error) { safeError(res, error); }
   });
   const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 8 * 1024 * 1024, files: 6, fields: 24, fieldSize: 4096 } }).fields([{ name: 'images', maxCount: 5 }, { name: 'brandingLogo', maxCount: 1 }]);
@@ -22,6 +30,7 @@ function createStudiosRouter({ authenticate = authenticateToken, cloudinary = cl
     const DB = req.app.locals.db;
     let job;
     try {
+      checkModeAccess(req, req.body.mode);
       const key = req.get('Idempotency-Key');
       if (!/^[a-zA-Z0-9_-]{8,100}$/.test(key || '')) throw Object.assign(new Error('A valid request key is required.'), { statusCode:400, quickAdSafe:true });
       const prior = await DB.QuickAdGeneration.findOne({ userId:req.user.id, idempotencyKey:key });
@@ -65,6 +74,7 @@ function createStudiosRouter({ authenticate = authenticateToken, cloudinary = cl
       await DB.withTransaction(async tx=>{
         const job=await tx.QuickAdGeneration.findOne({id:req.params.id,userId:req.user.id,provider:'studios'});
         if(!job || job.deletedAt || job.status!=='failed' || !job.media?.publicId || job.studioInput?.mode==='auto_voiceover' && !job.studioAssets?.voice?.applied || (job.finalizationRetries||0)>=2) throw Object.assign(new Error('This job needs support recovery.'),{statusCode:409,quickAdSafe:true});
+        checkModeAccess(req, job.generationMode || job.studioInput?.mode);
         const user=await tx.User.findOne({id:req.user.id});
         if(user.quickAdCredits<job.creditCost) throw Object.assign(new Error('Add credits to finish this saved video.'),{statusCode:403,code:'NO_QUICK_AD_CREDITS',quickAdSafe:true});
         if(user.quickAdGenerationLock && new Date(user.quickAdGenerationLockExpiresAt).getTime()>Date.now()) throw Object.assign(new Error('Wait for your current ad to finish.'),{statusCode:409,quickAdSafe:true});
