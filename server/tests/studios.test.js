@@ -89,3 +89,13 @@ test('voiceover includes optional facts and detects overlong scripts before subm
   assert.equal(summary.withinLimit, true);
   assert.equal(narrationSummary({ vehicle: { ...vehicle, features: 'Long description '.repeat(40) } }).withinLimit, false);
 });
+
+test('ordinary accounts cannot enqueue an unreleased studio before reserving credits', async () => {
+  const { createStudiosRouter } = require('../routes/studios');
+  const router = createStudiosRouter({ env: { ...env, ADMIN_EMAIL: 'owner@example.test' } });
+  for (const mode of ['product_studio', 'auto_cinematic', 'auto_voiceover']) {
+    const res = { status(code) { this.code = code; return this; }, json() { return this; } };
+    await router.enqueue({ user: { id: 'customer', role: 'company', email: 'customer@example.test' }, app: { locals: {} }, body: { mode } }, res);
+    assert.equal(res.code, 403);
+  }
+});
