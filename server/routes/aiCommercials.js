@@ -271,7 +271,7 @@ function createAiCommercialsRouter({
       await checkpoint(db, generation, { stage: 'preparing_image' });
       plan = await createPlan({ ...details, style: generation.style, imageUrl: sourceImageUrl, imageUrls, signal });
       await ensureActive(db, generation, signal);
-      plan.scenes = normalizeScenes(plan?.scenes);
+      plan.scenes = normalizeScenes(plan?.scenes, details.tier === 'premium' ? 4 : 3);
       plan.inputDetails = details;
       await checkpoint(db, generation, { creativePlan: plan, commercialDetails: { ...details,
         title: plan.title, voiceover: plan.voiceover, endCard: details.contact || [details.brandName, details.productName].filter(Boolean).join(' · ') || 'Discover more' } });
@@ -350,7 +350,7 @@ function createAiCommercialsRouter({
             const spoken = scene.narration ? `Use a calm, warm, consistent narrator voice. Speak only this scene's script: ${JSON.stringify(scene.narration)}. No extra dialogue.` : 'No spoken dialogue. Use subtle ambient sound only.';
             const video = await resumeProvider('video', () => generateVideo({ imageUrl: asset.imageUrl, prompt: [spoken, scene.motionPrompt].join('\n'),
               durationSeconds: asset.durationSeconds, tier: details.tier || 'standard', model: asset.videoModel,
-              requestId: asset.videoRequestId, signal, onSubmitted: async id => { asset.videoRequestId = id; await save(); await recordCost('videoGeneration',asset.videoModel,id,asset.durationSeconds * (details.tier === 'premium' ? .4 : .15)); } }));
+              requestId: asset.videoRequestId, signal, onSubmitted: async id => { asset.videoRequestId = id; await save(); await recordCost('videoGeneration',asset.videoModel,id,asset.durationSeconds * .15); } }));
             asset.generatedVideoUrl = video.videoUrl; asset.videoRequestId = video.requestId; asset.videoSubmitting = false;
             await save();
           } catch (error) {

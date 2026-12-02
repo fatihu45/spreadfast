@@ -32,7 +32,8 @@ test('commercial UI offers credit purchase even if an older server advertises a 
   expect(global.fetch.mock.calls.some(([url]) => url.endsWith('/generate'))).toBe(false);
   expect(container.textContent).not.toMatch(/free preview/i);
   expect(container.textContent).toContain('4 credits');
-  expect(container.textContent).toContain('7 credits');
+  expect(container.textContent).toContain('8 credits');
+  expect(container.textContent).toContain('22 sec · 3 scenes');
   expect(container.querySelector('a[href="/create"]')).not.toBeNull();
 });
 
@@ -41,6 +42,7 @@ test('four credits allow Standard but do not allow Premium', async () => {
   await render();
   expect(button('Generate commercial').disabled).toBe(false);
   await act(async () => button('Premium').click());
+  expect(container.textContent).toContain('30 sec · 4 scenes');
   expect(button('Generate commercial').disabled).toBe(false);
   await act(async () => button('Generate commercial').click());
   expect(container.querySelector('dialog[open]')).not.toBeNull();

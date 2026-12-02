@@ -8,7 +8,7 @@ import './AICommercials.css';
 import './StudioPolish.css';
 
 const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000';
-const TIER_COST = { standard: 4, premium: 7 };
+const TIER_COST = { standard: 4, premium: 8 };
 
 function toFileSizeLabel(size) {
   if (!size || size <= 0) return '0 KB';
@@ -628,7 +628,7 @@ export default function AICommercials({ initialTab = 'create' }) {
               <div className="sf-commercials__step"><span>2</span><div><h2>Video quality</h2><p>Choose the generation tier for your commercial.</p></div></div>
               <div className="sf-commercials__tiers">
                 <button type="button" aria-pressed={tier === 'standard'} onClick={() => setTier('standard')} className={tier === 'standard' ? 'is-selected' : ''}><span className="sf-commercials__tier-check">{tier === 'standard' ? '✓' : ''}</span><strong>Standard</strong><span>Balanced quality for everyday campaigns</span><b>{balance.tierCredits?.standard || TIER_COST.standard} credits</b></button>
-                <button type="button" aria-pressed={tier === 'premium'} onClick={() => setTier('premium')} className={tier === 'premium' ? 'is-selected' : ''}><span className="sf-commercials__tier-check">{tier === 'premium' ? '✓' : ''}</span><strong>Premium</strong><span>Enhanced motion and cinematic detail</span><b>{balance.tierCredits?.premium || TIER_COST.premium} credits</b></button>
+                <button type="button" aria-pressed={tier === 'premium'} onClick={() => setTier('premium')} className={tier === 'premium' ? 'is-selected' : ''}><span className="sf-commercials__tier-check">{tier === 'premium' ? '✓' : ''}</span><strong>Premium</strong><span>Four scenes, 30 seconds, same fast video model</span><b>{balance.tierCredits?.premium || TIER_COST.premium} credits</b></button>
               </div>
             </section>
 
@@ -660,7 +660,7 @@ export default function AICommercials({ initialTab = 'create' }) {
                   <div className="sf-commercials__progress-track" aria-hidden="true"><div style={{ width: `${displayProgress}%` }} /></div>
                   <small className="sf-commercials__progress-disclaimer">Estimated progress · final video will appear in My Ads</small>
                 </div>
-              ) : <span className="sf-commercials__duration">Up to 24 sec commercial</span>}
+              ) : <span className="sf-commercials__duration">{tier === 'premium' ? '30 sec · 4 scenes' : '22 sec · 3 scenes'}</span>}
             </div>
             <div className="sf-commercials__preview-details">
               <div><span>PRODUCT</span><strong>{(brandingEnabled && productName) || 'Your product'}</strong></div>

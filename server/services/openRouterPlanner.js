@@ -3,20 +3,23 @@ const { setTimeout: delay } = require('node:timers/promises');
 const DEFAULT_MODEL = 'anthropic/claude-sonnet-4.5';
 const ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions';
 const string = { type: 'string' };
-const PLAN_SCHEMA = {
-  type: 'object', additionalProperties: false,
-  required: ['title', 'voiceover', 'scenes', 'endCard', 'accuracyRules'],
-  properties: {
-    title: string, voiceover: string, endCard: string,
-    accuracyRules: { type: 'array', items: string },
-    scenes: { type: 'array', minItems: 3, maxItems: 3, items: {
-      type: 'object', additionalProperties: false,
-      required: ['purpose', 'imagePrompt', 'motionPrompt', 'durationSeconds', 'narration'],
-      properties: { purpose: string, imagePrompt: string, motionPrompt: string,
-        durationSeconds: { type: 'number', enum: [6, 8] }, narration: string }
-    } }
-  }
-};
+function commercialPlanSchema(sceneCount = 3) {
+  return {
+    type: 'object', additionalProperties: false,
+    required: ['title', 'voiceover', 'scenes', 'endCard', 'accuracyRules'],
+    properties: {
+      title: string, voiceover: string, endCard: string,
+      accuracyRules: { type: 'array', items: string },
+      scenes: { type: 'array', minItems: sceneCount, maxItems: sceneCount, items: {
+        type: 'object', additionalProperties: false,
+        required: ['purpose', 'imagePrompt', 'motionPrompt', 'durationSeconds', 'narration'],
+        properties: { purpose: string, imagePrompt: string, motionPrompt: string,
+          durationSeconds: { type: 'number', enum: [6, 8] }, narration: string }
+      } }
+    }
+  };
+}
+const PLAN_SCHEMA = commercialPlanSchema(3);
 
 function plannerError(code, providerStatus) {
   // Never attach provider messages, response bodies, request headers or customer input.
@@ -38,7 +41,7 @@ function retryDelay(header, attempt) {
   return Number.isFinite(ms) ? Math.max(0, ms) : 500 * (2 ** attempt);
 }
 
-async function requestCreativeCompletion(body, { signal, fetchImpl = fetch, timeoutMs = 45000, sleep = delay } = {}) {
+async function requestCreativeCompletion(body, { signal, fetchImpl = fetch, timeoutMs = 45000, sleep = delay, schema = PLAN_SCHEMA } = {}) {
   const apiKey = process.env.OPENROUTER_API_KEY?.trim();
   if (!apiKey) throw plannerError('AI_PROVIDER_NOT_CONFIGURED');
   const model = process.env.OPENROUTER_MODEL?.trim() || DEFAULT_MODEL;
@@ -54,7 +57,7 @@ async function requestCreativeCompletion(body, { signal, fetchImpl = fetch, time
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
         body: JSON.stringify({ ...body, model, stream: false,
-          response_format: { type: 'json_schema', json_schema: { name: 'commercial_plan', strict: true, schema: PLAN_SCHEMA } },
+          response_format: { type: 'json_schema', json_schema: { name: 'commercial_plan', strict: true, schema } },
           provider: { require_parameters: true }
         }),
         signal: requestSignal
@@ -80,4 +83,4 @@ async function requestCreativeCompletion(body, { signal, fetchImpl = fetch, time
     catch { throw plannerError('CREATIVE_PLAN_CANCELLED'); }
   }
 }
-module.exports = { requestCreativeCompletion, DEFAULT_MODEL, PLAN_SCHEMA };
+module.exports = { requestCreativeCompletion, commercialPlanSchema, DEFAULT_MODEL, PLAN_SCHEMA };

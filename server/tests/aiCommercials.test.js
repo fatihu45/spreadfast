@@ -49,16 +49,17 @@ async function fixture(t, options = {}) {
     createPlan: async input => {
       calls.push(['plan', input]);
       if (options.createPlan) return options.createPlan(input);
+      const durations = input.tier === 'premium' ? [6, 8, 8, 8] : [6, 8, 8];
       return ({
-      title: 'Three-scene product spot',
+      title: input.tier === 'premium' ? 'Four-scene product spot' : 'Three-scene product spot',
       voiceover: 'Meet the new product.',
       endCard: 'Shop today',
-      scenes: [1, 2, 3].map(index => ({
-        purpose: `Scene ${index}`,
-        imagePrompt: `Set up scene ${index}`,
-        motionPrompt: `Move camera for scene ${index}`,
-        durationSeconds: [6, 8, 8][index - 1],
-        narration: `Narration for scene ${index}`
+      scenes: durations.map((durationSeconds, index) => ({
+        purpose: `Scene ${index + 1}`,
+        imagePrompt: `Set up scene ${index + 1}`,
+        motionPrompt: `Move camera for scene ${index + 1}`,
+        durationSeconds,
+        narration: `Narration for scene ${index + 1}`
       }))
     }); },
     generateImage: async input => {
@@ -68,7 +69,7 @@ async function fixture(t, options = {}) {
       return { imageUrl: imageDataUrl, requestId: `image-${calls.length}` };
     },
     generateVideo: async input => {
-      calls.push(['video', input.prompt, input.durationSeconds, input.requestId]);
+      calls.push(['video', input.prompt, input.durationSeconds, input.requestId, input.model, input.tier]);
       if (input.onSubmitted && !input.requestId) await input.onSubmitted(`video-${calls.length}`);
       if (options.generateVideo) return options.generateVideo(input);
       if (options.failVideoAt === calls.filter(call => call[0] === 'video').length) throw Object.assign(new Error('Video generation failed'), { providerTerminal: true });
@@ -170,15 +171,25 @@ test('assembly failure releases the reservation without consuming the free previ
   assert.equal(jobs[0].failureCode, 'ASSEMBLY_FAILED');
 });
 
-test('premium generations reserve and deduct seven credits only after a successful final output', async t => {
+test('premium uses Veo Fast, four 6+8+8+8 scenes, and deducts eight credits only after success', async t => {
+  const { VEO_MODELS } = require('../services/aiCommercialProviders');
   const f = await fixture(t);
   await f.db.User.updateOne({ id: 'owner' }, { $set: { quickAdFreePreviewUsed: true } });
   const response = await fetch(`${f.base}/api/ai-commercials/generate`, { method: 'POST', body: form({ tier: 'premium' }) });
   const result = await response.json();
   assert.equal(response.status, 200);
-  assert.equal(result.requiredCredits, 7);
-  assert.equal((await f.db.User.findOne({ id: 'owner' })).quickAdCredits, 3);
-  assert.equal((await f.db.QuickAdGeneration.findOne({ id: result.generationId })).creditsUsed, 7);
+  assert.equal(result.requiredCredits, 8);
+  assert.equal(VEO_MODELS.premium, VEO_MODELS.standard);
+  const videos = f.calls.filter(call => call[0] === 'video');
+  assert.deepEqual(videos.map(call => call[2]), [6, 8, 8, 8]);
+  assert.ok(videos.every(call => call[4] === VEO_MODELS.standard && call[5] === 'premium'));
+  assert.equal(f.calls.filter(call => call[0] === 'image').length, 4);
+  assert.deepEqual(f.calls.find(call => call[0] === 'assemble').slice(1), [4, 'shop.example']);
+  assert.equal((await f.db.User.findOne({ id: 'owner' })).quickAdCredits, 2);
+  assert.equal((await f.db.QuickAdGeneration.findOne({ id: result.generationId })).creditsUsed, 8);
+  assert.equal((await fetch(`${f.base}/api/ai-commercials/jobs/${result.generationId}/retry`, { method: 'POST' })).status, 200);
+  assert.equal(f.calls.filter(call => call[0] === 'video').length, 4);
+  assert.equal((await f.db.User.findOne({ id: 'owner' })).quickAdCredits, 2);
 });
 
 
@@ -582,6 +593,87 @@ test('new progress fields survive the production Mongoose schema', () => {
   assert.equal(plain.executionId, 'attempt'); assert.equal(plain.cancellationRequested, true);
   assert.equal(plain.sceneAssets[0].imageRequestId, 'image-id'); assert.equal(plain.sceneAssets[0].videoRequestId, 'video-id');
   assert.equal(plain.sourceImageUrls.length, 1); assert.equal(plain.creativePlan.scenes.length, 1);
+});
+
+function callsFor(calls, kind, scene) {
+  return calls.filter(call => call[0] === kind && String(call[1]).includes(`scene ${scene}`));
+}
+
+test('premium scene 3 or 4 failure retries only that scene and debits eight credits once on success', async t => {
+  for (const failedScene of [3, 4]) {
+    const options = { failVideoAt: failedScene };
+    const f = await fixture(t, options);
+    assert.equal((await fetch(`${f.base}/api/ai-commercials/generate`, { method: 'POST', body: form({ tier: 'premium' }) })).status, 502);
+    assert.equal((await f.db.User.findOne({ id: 'owner' })).quickAdCredits, 10);
+    const [job] = await f.db.QuickAdGeneration.find({ userId: 'owner' });
+    assert.ok(job.sceneAssets[0].videoPublicId);
+    assert.ok(job.sceneAssets[1].videoPublicId);
+    assert.equal(job.sceneAssets[failedScene - 1].videoPublicId, undefined);
+    options.failVideoAt = null;
+    assert.equal((await fetch(`${f.base}/api/ai-commercials/jobs/${job.id}/retry`, { method: 'POST' })).status, 200);
+    for (const scene of [1, 2]) {
+      assert.equal(callsFor(f.calls, 'image', scene).length, 1);
+      assert.equal(callsFor(f.calls, 'video', scene).length, 1);
+    }
+    assert.equal(callsFor(f.calls, 'video', failedScene).length, 2);
+    assert.equal(callsFor(f.calls, 'image', failedScene).length, 1);
+    assert.equal((await f.db.User.findOne({ id: 'owner' })).quickAdCredits, 2);
+    assert.equal((await f.db.QuickAdGeneration.findOne({ id: job.id })).creditsUsed, 8);
+  }
+});
+
+test('a terminal provider failure falls back for that premium scene only', async t => {
+  let scene4 = 0;
+  const f = await fixture(t, { generateVideo: async input => {
+    if (String(input.prompt).includes('scene 4')) {
+      scene4 += 1;
+      if (scene4 === 1) throw new Error('temporary connection failure');
+      if (scene4 === 2) {
+        assert.ok(input.requestId);
+        throw Object.assign(new Error('provider cancelled'), { providerTerminal: true });
+      }
+      assert.equal(input.requestId, undefined);
+    }
+    return { videoUrl: 'https://fal.example/result.mp4', requestId: input.requestId || 'fresh-scene' };
+  } });
+  assert.equal((await fetch(`${f.base}/api/ai-commercials/generate`, { method: 'POST', body: form({ tier: 'premium' }) })).status, 502);
+  const [job] = await f.db.QuickAdGeneration.find({ userId: 'owner' });
+  assert.ok(job.sceneAssets[3].videoRequestId);
+  assert.equal((await f.db.User.findOne({ id: 'owner' })).quickAdCredits, 10);
+  assert.equal((await fetch(`${f.base}/api/ai-commercials/jobs/${job.id}/retry`, { method: 'POST' })).status, 200);
+  for (const scene of [1, 2, 3]) assert.equal(callsFor(f.calls, 'video', scene).length, 1);
+  assert.equal(callsFor(f.calls, 'video', 4).length, 3);
+  assert.equal(callsFor(f.calls, 'image', 4).length, 1);
+  assert.equal((await f.db.User.findOne({ id: 'owner' })).quickAdCredits, 2);
+});
+
+test('cancelling a premium commercial after two scenes resumes without regenerating them', async t => {
+  let hold = true;
+  let release;
+  const started = new Promise(resolve => { release = resolve; });
+  const f = await fixture(t, { generateVideo: async input => {
+    const scene = /scene (\d)/.exec(input.prompt)?.[1];
+    if (hold && scene === '3') {
+      release();
+      await new Promise((resolve, reject) => input.signal.addEventListener('abort', () => reject(input.signal.reason), { once: true }));
+    }
+    return { videoUrl: `https://fal.example/scene-${scene}.mp4`, requestId: input.requestId || `video-${scene}` };
+  } });
+  const pending = fetch(`${f.base}/api/ai-commercials/generate`, { method: 'POST', body: form({ tier: 'premium' }) });
+  await started;
+  const [job] = await f.db.QuickAdGeneration.find({ userId: 'owner' });
+  assert.equal((await fetch(`${f.base}/api/ai-commercials/jobs/${job.id}/cancel`, { method: 'POST' })).status, 200);
+  assert.equal((await pending).status, 409);
+  assert.equal((await f.db.User.findOne({ id: 'owner' })).quickAdCredits, 10);
+  assert.ok((await f.db.QuickAdGeneration.findOne({ id: job.id })).sceneAssets[1].videoPublicId);
+  hold = false;
+  assert.equal((await fetch(`${f.base}/api/ai-commercials/jobs/${job.id}/retry`, { method: 'POST' })).status, 200);
+  for (const scene of [1, 2]) {
+    assert.equal(callsFor(f.calls, 'image', scene).length, 1);
+    assert.equal(callsFor(f.calls, 'video', scene).length, 1);
+  }
+  assert.equal((await f.db.User.findOne({ id: 'owner' })).quickAdCredits, 2);
+  assert.equal((await f.db.QuickAdGeneration.findOne({ id: job.id })).creditsUsed, 8);
 });
 
 test('one resume replaces a known terminal provider request while retaining its scene image', async t => {

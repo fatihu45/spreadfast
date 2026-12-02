@@ -28,8 +28,8 @@ These are server-side defaults, not a claim that every mode is enabled. New mode
 | Product | Nano Banana 2 | Kling 2.5 Turbo Pro | 5s | 1 |
 | Auto showcase | Optional Nano Banana 2 | Kling 3 Standard, two 5s clips, audio off | 10s | 4 |
 | Auto sales | Optional Nano Banana 2 | Kling 3 Standard, three 5s clips; ElevenLabs `eleven_multilingual_v2` | 15s | 7 |
-| Commercial Standard | Nano Banana 2, three scenes | `fal-ai/veo3.1/fast/image-to-video`, audio on | 24s (8+8+8) | 4, subject to margin gate |
-| Commercial Premium | Same | `fal-ai/veo3.1/image-to-video`, audio on | 24s | 7, subject to margin gate |
+| Commercial Standard | Nano Banana 2, three scenes | `fal-ai/veo3.1/fast/image-to-video`, audio on | 22s (6+8+8) | 4, subject to margin gate |
+| Commercial Premium | Nano Banana 2, four scenes | Same Veo Fast model, audio on | 30s (6+8+8+8) | 8, subject to margin gate |
 
 Claude uses the repository's existing OpenRouter transport and `OPENROUTER_MODEL`. A direct Anthropic transport was not introduced. Legacy stored six-second scenes are retained on finalization recovery.
 
@@ -44,13 +44,13 @@ Claude uses the repository's existing OpenRouter transport and `OPENROUTER_MODEL
 - [ElevenLabs timestamp API](https://elevenlabs.io/docs/api-reference/text-to-speech/convert-with-timestamps) and [pricing](https://elevenlabs.io/pricing/api). Voice cost estimate uses $0.08/1,000 characters; confirm actual account pricing and commercial rights before enabling.
 - The [Veo Fast model page](https://fal.ai/models/fal-ai/veo3.1/fast/image-to-video) displayed a November 17, 2026 removal notice. Confirm model availability and a supported replacement before launch; do not silently switch endpoints.
 
-Veo audio-off would save $1.20 per 24-second Standard ad or $4.80 per Premium ad before separate speech/mixing costs. The existing Commercial audio behavior is retained; a separate narrated Commercial pipeline is not enabled.
+Veo audio stays on for both commercial tiers. Premium no longer uses the full Veo endpoint. A separate narrated Commercial pipeline is not enabled.
 
 ### Profitability
 
 `server/config/studios.js` owns the mode catalog and quotes. It uses the lowest existing bundle yield (₦1,250/credit), a payment fee allowance (default 2%), configured USD/NGN rate, configured overhead and minimum contribution margin. Missing/invalid settings or inadequate margin disable the mode before provider calls. `STUDIO_CREDITS_<MODE>` can override non-Quick-Ad prices; Quick Ad and mannequin stay at one credit.
 
-Illustrative arithmetic only: at ₦1,500/USD, 20% minimum margin, $0.10 overhead and 2% payment allowance, 24-second audio-enabled Standard requires at least 7 credits and Premium at least 16. These are not production price changes or a verified exchange rate. The 4/7 proposals fail that scenario. Provider estimates exclude uncertain retries, actual planner token charges, actual Cloudinary/delivery bills and FX/payment variances; overhead must cover these.
+Illustrative arithmetic only: at ₦1,500/USD, 20% minimum margin, $0.10 overhead and 2% payment allowance, Standard’s $3.84 estimate still needs more than 4 credits to clear the gate. Premium’s $4.82 estimate (30 seconds of Veo Fast audio plus four scene images) clears that gate at 8 credits. These are not a verified exchange rate. Provider estimates exclude uncertain retries, actual planner token charges, actual Cloudinary/delivery bills and FX/payment variances; overhead must cover these.
 
 Existing bundles remain ₦1,700/1, ₦5,000/4, ₦10,000/8 and ₦20,000/16. Shared purchased credits are not tied to a studio, so verified purchase revenue is not falsely presented as exact revenue per studio. Studio usage is shown in credits; exact revenue attribution and complete contribution-margin accounting remain outstanding.
 

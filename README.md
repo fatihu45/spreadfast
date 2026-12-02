@@ -8,7 +8,7 @@ SpreadFast helps small businesses turn product photos into video ads for social 
 
 | Studio | Start with | What you get |
 | --- | --- | --- |
-| AI Commercial | A product photo and a short brief | A three-scene video ad with an opening, a product showcase, and a closing. Add your logo or contact details if you want them in the ad. |
+| AI Commercial | A product photo and a short brief | Standard is a 22-second, three-scene video (6+8+8) for 4 credits. Premium is a 30-second, four-scene video (6+8+8+8) for 8 credits, using the same fast video model. Add your logo or contact details if you want them in the ad. |
 | Fashion Studio | Front and back photos of the same garment | A five-second fashion video that presents the outfit on an invisible mannequin. Select Fashion Studio inside Quick Ad. |
 | Quick Ad | One product photo | A five-second product video in your chosen style, ready to download and share. |
 

@@ -4,7 +4,7 @@ const { canUseQuickAds } = require('./quickAdAccess');
 
 function canRetryFinalization(job) {
   return job?.provider === 'ai-commercials' && job.status === 'failed' && !job.deletedAt &&
-    !job.freePreview && job.sceneAssets?.length === 3 &&
+    !job.freePreview && [3, 4].includes(job.sceneAssets?.length) &&
     job.sceneAssets.every(scene => scene.videoPublicId && scene.imageUrl);
 }
 
