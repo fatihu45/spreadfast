@@ -111,8 +111,10 @@ function createAiCommercialsRouter({
   brandingUpload = uploadBranding,
   brandingRender = renderBranding,
   logger = console,
-  pricing = tier => quote(`commercial_${tier}`),
-  durable = process.env.STUDIO_WORKER_ENABLED === 'true'
+  pricing = tier => process.env.STUDIO_COMMERCIAL_ROLLOUT === 'true'
+    ? quote(`commercial_${tier}`)
+    : { credits: TIER_COST[tier], available: true },
+  durable = process.env.STUDIO_COMMERCIAL_ROLLOUT === 'true' && process.env.STUDIO_WORKER_ENABLED === 'true'
 } = {}) {
   const router = express.Router();
   const upload = multer({
