@@ -19,11 +19,18 @@ for (const node of doc.querySelectorAll('img[src], link[rel="icon"], meta[proper
 }
 const sitemap = new JSDOM(read('sitemap.xml'), { contentType: 'application/xml' }).window.document;
 const urls = [...sitemap.querySelectorAll('loc')].map(node => node.textContent);
-assert.equal(urls.length, 7);
+assert.equal(urls.length, 8);
 assert.equal(new Set(urls).size, urls.length);
+function readPublicPage(pathname) {
+  if (pathname === '/') return homeHtml;
+  const relative = pathname.replace(/^\//, '');
+  const exact = path.join(build, relative);
+  if (fs.existsSync(exact) && fs.statSync(exact).isFile()) return read(relative);
+  return read(path.join(relative, 'index.html'));
+}
 for (const url of urls) {
   const pathname = new URL(url).pathname;
-  const html = pathname === '/' ? homeHtml : read(pathname);
+  const html = readPublicPage(pathname);
   const page = new JSDOM(html).window.document;
   assert.equal(page.querySelector('link[rel="canonical"]').href, url);
   assert(!page.querySelector('meta[name="robots"]').content.includes('noindex'));
@@ -59,7 +66,7 @@ setTimeout(() => {
             assert(dom.window.document.querySelector('meta[name="robots"]').content.includes('noindex'));
             assert.equal(dom.window.document.querySelector('link[rel="canonical"]'), null);
             assert.deepEqual(errors, [], 'Production runtime errors');
-            console.log('SEO build checks passed: raw HTML, 7 sitemap URLs, metadata/assets, private shells, production hydration, FAQ and login navigation.');
+            console.log('SEO build checks passed: raw HTML, 8 sitemap URLs, metadata/assets, private shells, production hydration, FAQ and login navigation.');
           } catch (error) { console.error(error); process.exitCode = 1; }
           finally { dom.window.close(); }
         }, 50);
