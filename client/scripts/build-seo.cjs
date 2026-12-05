@@ -46,7 +46,8 @@ const notFound = app.replace('<title>Your Account | SpreadFast</title>', '<title
   .replace('<div id="root"></div>', '<div id="root"><main class="sf-page"><h1>Page not found</h1><p>This page may have moved.</p><a href="/">Return to SpreadFast</a></main></div>');
 fs.writeFileSync(path.join(build, '404.html'), notFound);
 const policies = fs.readdirSync(path.join(build, 'policies')).filter(file => file.endsWith('.html'));
-const urls = [metadataForPath('/').canonical, ...policies.map(file => `${SITE_URL}/policies/${file}`)];
+const guides = ['/guides/video-advert-from-product-photos'];
+const urls = [metadataForPath('/').canonical, ...policies.map(file => `${SITE_URL}/policies/${file}`), ...guides.map(pathName => `${SITE_URL}${pathName}`)];
 fs.writeFileSync(path.join(build, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(url => `  <url><loc>${url}</loc></url>`).join('\n')}\n</urlset>\n`);
 const config = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../vercel.json')));
 for (const appPath of APP_PATHS) {
