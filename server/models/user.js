@@ -31,6 +31,8 @@ const userSchema = new mongoose.Schema({
   quickAdTotalCreditsUsed: quickAdCounter(),
   quickAdsLowCreditNotified: { type: Boolean, default: false },
   quickAdsZeroCreditNotified: { type: Boolean, default: false },
+  // Written once per reminder type so nobody is emailed the same reminder twice.
+  quickAdReminders: { preview1h: Date, preview24h: Date, signupDay2: Date },
   quickAdGenerationLock: { type: String, default: null },
   quickAdGenerationLockExpiresAt: { type: Date, default: null },
   legacyCredits: { type: [{ submissionId: String, amount: Number, creditedAt: String }], default: [] },

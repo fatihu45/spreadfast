@@ -696,6 +696,11 @@ require('./services/generationWatchdog').startGenerationWatchdog(DB, isMongoConn
 const { createQuickAdPaymentsRouter } = require('./routes/quickAdPayments');
 app.use('/api/quick-ads', createQuickAdPaymentsRouter({ paystackConfig }));
 
+// Preview-reminder emails. Everything here is inert unless QUICKAD_REMINDERS_ENABLED=true.
+const quickAdReminders = require('./services/quickAdReminders').createQuickAdReminderSweeper({ DB, ready: () => isMongoConnected() && !!resend });
+quickAdReminders.start();
+app.use('/api/internal/quick-ad-reminders', require('./routes/quickAdReminders').createQuickAdReminderRouter({ sweeper: quickAdReminders }));
+
 // ==================== AUTH ROUTES ====================
 app.post('/api/auth/register', authLimit({ name: 'register', max: 10 }), async (req, res) => {
   try {
