@@ -22,9 +22,11 @@ function createEmailSender({ resend, env = process.env, logger = console, timeou
     if (env.NODE_ENV !== 'production' && !env.EMAIL_TEST_RECIPIENT) return { success: false, skipped: true };
     if (!resend) return { success: false, code: 'EMAIL_NOT_CONFIGURED' };
     let timer;
+    // replyTo is part of the message; everything else in options is request metadata (idempotency key).
+    const { replyTo, ...requestOptions } = options;
     try {
       const result = await Promise.race([resend.emails.send({ from: SENDER,
-        to: env.NODE_ENV === 'production' ? to : env.EMAIL_TEST_RECIPIENT, subject, html, ...(text ? { text } : {}) }, options), new Promise((resolve, reject) => { timer = setTimeout(() => reject(new Error('Email timeout')), timeoutMs); })]);
+        to: env.NODE_ENV === 'production' ? to : env.EMAIL_TEST_RECIPIENT, subject, html, ...(text ? { text } : {}), ...(replyTo ? { replyTo } : {}) }, requestOptions), new Promise((resolve, reject) => { timer = setTimeout(() => reject(new Error('Email timeout')), timeoutMs); })]);
       if (result.error || !result.data?.id) {
         logger.error('[Email] Provider rejected message');
         return { success: false, code: 'EMAIL_PROVIDER_REJECTED' };
@@ -37,8 +39,53 @@ function createEmailSender({ resend, env = process.env, logger = console, timeou
   };
 }
 
+const firstName = name => String(name || '').trim().split(/\s+/)[0] || 'there';
+// Replies to founder-voice reminders go to a real inbox, not the no-reply sender.
+function reminderReplyTo(env = process.env) {
+  const configured = String(env.QUICKAD_REMINDER_REPLY_TO || '').trim();
+  return /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(configured) ? configured : 'tryspreadfast@gmail.com';
+}
+const REMINDER_KINDS = ['quick_preview_reminder_1h', 'quick_preview_reminder_24h', 'quick_signup_nudge_48h'];
+// Founder-voice lifecycle mail: no amounts, no account figures, and no promises beyond the product.
+function renderReminder(kind, d, env) {
+  const name = firstName(d.name);
+  const copy = {
+    quick_preview_reminder_1h: {
+      subject: 'Your SpreadFast ad preview is waiting',
+      paragraphs: [
+        "I'm Fatihu, the founder of SpreadFast. I saw that you just made your first Quick Ad, and your preview is waiting for you in your account.",
+        'The preview carries a SpreadFast watermark. When you add credits, the watermark is removed and you can download the finished ad. There is no subscription. You only buy credits when you need them.',
+        "If anything about the preview isn't right, just reply to this email and I'll help you personally."],
+      cta: 'Remove the watermark', path: '/quickads/credits'
+    },
+    quick_preview_reminder_24h: {
+      subject: 'Your SpreadFast preview is still waiting',
+      paragraphs: [
+        "It's Fatihu from SpreadFast again. The Quick Ad preview you made yesterday is still waiting in your account.",
+        'Adding credits removes the watermark, so you can download the finished video and post it on Instagram, WhatsApp or TikTok.',
+        "If the result, the price or the payment step put you off, reply and tell me. I read every reply, and I'm happy to help you get a better ad from your photo."],
+      cta: 'Get my ad without the watermark', path: '/quickads/credits'
+    },
+    quick_signup_nudge_48h: {
+      subject: 'Make your first SpreadFast ad',
+      paragraphs: [
+        "I'm Fatihu, the founder of SpreadFast. You signed up a couple of days ago but haven't made an ad yet.",
+        'Your first Quick Ad preview is free. Upload one clear photo of your product, pick a style, and SpreadFast turns it into a short video ad you can use on Instagram, WhatsApp or TikTok.',
+        "Not sure which photo to use, or something isn't working? Reply to this email and I'll help you personally."],
+      cta: 'Make my free preview', path: d.role === 'promoter' ? '/promoter/quick-ads' : '/company/quick-ads'
+    }
+  }[kind];
+  const url = siteUrl(copy.path, env);
+  const { html, text } = renderLayout({ title: copy.subject, greeting: `Hi ${name},`, paragraphs: copy.paragraphs, cta: copy.cta, url,
+    signoff: 'Fatihu\nFounder, SpreadFast',
+    footerNote: "You're getting this because you have a SpreadFast account. Reply to this email if you'd like these reminders to stop, or manage your",
+    footerLink: { text: 'email preferences.', url: siteUrl('/email-preferences', env) } });
+  return { subject: copy.subject, html, text, replyTo: reminderReplyTo(env) };
+}
+
 function renderEmail(kind, data, env = process.env) {
   const d = data;
+  if (REMINDER_KINDS.includes(kind)) return renderReminder(kind, d, env);
   let subject, message, details = [], cta = 'Open SpreadFast', path = '/';
   switch (kind) {
     case 'quick_purchase':
@@ -83,5 +130,5 @@ function renderEmail(kind, data, env = process.env) {
   const { html, text } = renderLayout({ title: subject, greeting, paragraphs: [message], details, cta, url });
   return { subject, html, text };
 }
-module.exports = { createEmailSender, renderEmail, emailEnabled };
+module.exports = { createEmailSender, renderEmail, emailEnabled, REMINDER_KINDS };
 

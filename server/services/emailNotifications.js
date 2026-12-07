@@ -32,7 +32,7 @@ async function deliverNotification(DB, id, sendEmail, now = Date.now()) {
   });
   if (!row) return;
   let result;
-  try { result = await sendEmail(row.to, row.subject, row.html, row.text, { idempotencyKey: `spreadfast/${id}` }); }
+  try { result = await sendEmail(row.to, row.subject, row.html, row.text, { idempotencyKey: `spreadfast/${id}`, ...(row.replyTo ? { replyTo: row.replyTo } : {}) }); }
   catch { result = { success: false, code: 'EMAIL_REQUEST_FAILED' }; }
   const success = result?.success === true;
   await DB.EmailNotification.updateOne({ id, leaseToken: token }, { $set: {

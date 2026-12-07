@@ -3,13 +3,23 @@
 function quickAdsDb(users = []) {
   let state = { User: structuredClone(users), QuickAdGeneration: [], PaystackTransaction: [], Withdrawal: [], EmailNotification: [] };
   let tail = Promise.resolve();
+  const read = (row, key) => key.split('.').reduce((value, part) => (value == null ? undefined : value[part]), row);
+  const comparable = value => (value instanceof Date ? value.getTime() : value);
   const matches = (row, query) => Object.entries(query).every(([key, value]) => {
-    if (value && typeof value === 'object') {
-      if ('$exists' in value) return (row[key] !== undefined) === value.$exists;
-      if ('$ne' in value) return row[key] !== value.$ne;
-      if ('$regex' in value) return new RegExp(value.$regex, value.$options || '').test(row[key] || '');
+    if (key === '$or') return value.some(branch => matches(row, branch));
+    const actual = read(row, key);
+    if (value && typeof value === 'object' && !(value instanceof Date)) {
+      if ('$exists' in value) return (actual !== undefined) === value.$exists;
+      if ('$ne' in value) return actual !== value.$ne;
+      if ('$in' in value) return value.$in.includes(actual);
+      if ('$nin' in value) return !value.$nin.includes(actual);
+      if ('$regex' in value) return new RegExp(value.$regex, value.$options || '').test(actual || '');
+      if ('$gte' in value || '$lte' in value) {
+        const current = comparable(actual);
+        return current !== undefined && (!('$gte' in value) || current >= comparable(value.$gte)) && (!('$lte' in value) || current <= comparable(value.$lte));
+      }
     }
-    return row[key] === value;
+    return actual === value;
   });
   const buildCursor = rows => {
     const data = Array.from(rows);
