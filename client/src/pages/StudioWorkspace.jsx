@@ -6,6 +6,7 @@ import { BrandingSwitch, appendBranding } from '../components/QuickAdBranding';
 import CreditPurchaseDialog from '../components/CreditPurchaseDialog';
 import GenerationProgress from '../components/GenerationProgress';
 import { Button } from '../components/ui';
+import UiIcon from '../components/ui/UiIcon';
 import { quickAdsBaseUrl, quickAdsUrl, quickAdsAuth, newGenerationKey, generationVideoUrl } from '../utils/quickAdsApi';
 import { jobStatus, recoveryPath } from '../utils/studioJobs';
 import QuickAd from './QuickAd';
@@ -93,9 +94,9 @@ function WorkspaceForm({ studio, card }) {
   }, [loadCredits]);
   useEffect(() => { if (urlJob) { setJobId(urlJob); setJob(null); } }, [urlJob]);
   useEffect(() => {
-    const urls = files.map(file => URL.createObjectURL(file));
+    const urls = files.map(file => file ? URL.createObjectURL(file) : '');
     setPreviews(urls);
-    return () => urls.forEach(url => URL.revokeObjectURL(url));
+    return () => urls.forEach(url => { if (url) URL.revokeObjectURL(url); });
   }, [files]);
   useEffect(() => {
     if (!jobId) return undefined;
@@ -153,6 +154,28 @@ function WorkspaceForm({ studio, card }) {
     setFiles(next); setViews(current => next.map((_, index) => current[index] || viewNames[index]));
     setError(''); requestKey.current = null;
   }
+  function setFashionPhoto(index, fileList) {
+    const incoming = Array.from(fileList || []);
+    if (incoming.length !== 1 || !validateStudioFiles(incoming, 1)) {
+      setError('Choose a JPG, PNG, or WEBP image up to 8 MB.');
+      return;
+    }
+    setFiles(current => {
+      const next = [current[0] || null, current[1] || null];
+      next[index] = incoming[0];
+      return next;
+    });
+    setError('');
+    requestKey.current = null;
+  }
+  function removeFashionPhoto(index) {
+    setFiles(current => {
+      const next = [current[0] || null, current[1] || null];
+      next[index] = null;
+      return next;
+    });
+    requestKey.current = null;
+  }
   function movePhoto(index, direction) {
     const target = index + direction;
     if (target < 0 || target >= files.length) return;
@@ -168,13 +191,15 @@ function WorkspaceForm({ studio, card }) {
     event.preventDefault();
     if (submitting.current || locked || !selected?.available) return;
     if (needsCredits) { setShowCredits(true); return; }
-    if (!validateStudioFiles(files, selected.images) || (studio === 'auto' && files.length < 2)) { setError(studio === 'auto' ? 'Add at least two vehicle photos.' : 'Choose a valid product photo.'); return; }
+    const photos = modelMode ? [files[0], files[1]].filter(Boolean) : files;
+    if (modelMode && photos.length !== 2) { setError('Please add both the front and back outfit photos.'); return; }
+    if (!validateStudioFiles(photos, modelMode ? 2 : selected.images) || (studio === 'auto' && photos.length < 2)) { setError(studio === 'auto' ? 'Add at least two vehicle photos.' : 'Choose a valid product photo.'); return; }
     if (voiceover && script?.withinLimit === false) { setError('Shorten the sales details to fit the voiceover preview.'); return; }
     submitting.current = true; setBusy(true); setError(''); setUpload(0);
     try {
       requestKey.current ||= newGenerationKey();
       const form = new FormData(); form.append('mode', mode);
-      files.forEach(file => form.append('images', file));
+      photos.forEach(file => form.append('images', file));
       Object.entries(values).forEach(([name, value]) => form.append(name, String(value)));
       if (studio === 'auto') form.append('sourceViews', JSON.stringify(views));
       appendBranding(form, branding);
@@ -251,11 +276,33 @@ function WorkspaceForm({ studio, card }) {
       {busy && <GenerationProgress compact job={{ status: 'pending', stage: 'uploading' }} />}
       <fieldset disabled={locked}>
         <legend>{studio === 'fashion' ? 'Your outfit' : studio === 'auto' ? 'Vehicle photos' : 'Your product'}</legend>
-        <label className="sf-studio-upload"><strong>{files.length ? 'Add or change photos' : 'Choose photos'}</strong><span>{modelMode ? 'One clear front photo' : studio === 'auto' ? '2–5 views of the same vehicle' : 'Up to five views of the same product'} · Up to 8 MB each</span><input aria-label="Upload photographs" type="file" multiple={!modelMode} accept="image/jpeg,image/png,image/webp" onChange={addPhotos} /></label>
-        <div className={`sf-upload-previews${studio === 'auto' ? ' sf-vehicle-photos' : ''}`}>{previews.map((url, index) => <figure key={url}><img src={url} alt={`Uploaded view ${index + 1}`} />
+        {modelMode ? <>
+          <p className="quick-ad-fashion-hint">Photograph the same outfit from the front and back, fully visible in good lighting.</p>
+          <div className="quick-ad-fashion-grid">
+          {['front', 'back'].map((slot, index) => (
+            <div key={slot} className={'quick-ad-fashion-slot' + (files[index] ? ' is-populated' : '')}>
+              <label className="quick-ad-fashion-label">{slot === 'front' ? 'Front photo' : 'Back photo'}</label>
+              <div className="quick-ad-upload">
+                {files[index] ? <>
+                  <img className="quick-ad-product" src={previews[index]} alt={slot === 'front' ? 'Front outfit photo' : 'Back outfit photo'} onError={() => { removeFashionPhoto(index); setError('This image could not be opened. Please choose another photo.'); }} />
+                  <div className="quick-ad-file"><span>{files[index].name}</span><Button size="sm" variant="secondary" type="button" disabled={locked} onClick={() => removeFashionPhoto(index)} aria-label={`Remove ${slot} outfit photo`}><UiIcon name="close" /> Remove</Button></div>
+                </> : <div className="quick-ad-upload-copy"><span className="quick-ad-round-icon"><UiIcon name="image" /></span><strong>{slot === 'front' ? 'Front photo' : 'Back photo'}</strong><span>Choose a garment photo</span></div>}
+                <label className={'quick-ad-picker' + (locked ? ' is-disabled' : '')}>
+                  <input type="file" accept="image/jpeg,image/png,image/webp" disabled={locked}
+                    aria-label={slot === 'front' ? 'Upload front outfit photo' : 'Upload back outfit photo'}
+                    onChange={event => { setFashionPhoto(index, event.target.files); event.target.value = ''; }} />
+                  <span>{files[index] ? 'Change photo' : 'Choose photo'} <UiIcon name="plus" /></span>
+                </label>
+              </div>
+            </div>
+          ))}
+          <p className="quick-ad-file-hint">JPG, PNG, WEBP · Up to 8 MB each</p>
+        </div>
+        </> : <label className="sf-studio-upload"><strong>{files.length ? 'Add or change photos' : 'Choose photos'}</strong><span>{studio === 'auto' ? '2–5 views of the same vehicle' : 'Up to five views of the same product'} · Up to 8 MB each</span><input aria-label="Upload photographs" type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={addPhotos} /></label>}
+        {!modelMode && <div className={`sf-upload-previews${studio === 'auto' ? ' sf-vehicle-photos' : ''}`}>{previews.map((url, index) => <figure key={url}><img src={url} alt={`Uploaded view ${index + 1}`} />
           {studio === 'auto' && <><label className="sr-only" htmlFor={`view-${index}`}>Photo {index + 1} view</label><select id={`view-${index}`} value={views[index]} onChange={event => { const value = event.target.value; setViews(current => current.map((view, i) => i === index ? value : view)); requestKey.current = null; }}>{viewNames.map(view => <option key={view} value={view}>{view[0].toUpperCase() + view.slice(1)}</option>)}</select><div className="sf-photo-order"><button type="button" disabled={index === 0} aria-label={`Move photo ${index + 1} earlier`} onClick={() => movePhoto(index, -1)}>Earlier</button><button type="button" disabled={index === files.length - 1} aria-label={`Move photo ${index + 1} later`} onClick={() => movePhoto(index, 1)}>Later</button></div></>}
           <button type="button" onClick={() => { setFiles(current => current.filter((_, i) => i !== index)); setViews(current => current.filter((_, i) => i !== index)); requestKey.current = null; }} aria-label={`Remove uploaded view ${index + 1}`}>Remove</button>
-        </figure>)}</div>
+        </figure>)}</div>}
         {studio === 'auto' && files.length > 0 && <p>Arrange your photos in order. Your {voiceover ? 'first three views' : 'first two views'} make the video{voiceover && files.length === 2 ? '; the first view also closes the ad' : ''}.</p>}
         {studio === 'product' && <div className="sf-studio-fields"><label>Product type<select value={values.category} onChange={event => setValue('category', event.target.value)}>{['shoes', 'bags', 'watches', 'jewellery', 'perfumes', 'electronics', 'other'].map(value => <option key={value} value={value}>{value[0].toUpperCase() + value.slice(1)}</option>)}</select></label><label>Style<select value={values.style} onChange={event => setValue('style', event.target.value)}>{[['luxury', 'Clean showcase'], ['reveal', 'Cinematic reveal'], ['rotation', 'Gentle rotation'], ['lifestyle', 'Lifestyle']].map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label></div>}
         {modelMode && <><FashionModelPicker models={models} value={values.modelId} onChange={id => setValue('modelId', id)} /><p className="sf-workspace-hint">Your model keeps this studio background. You’ll review the outfit before animation.</p></>}
@@ -275,7 +322,7 @@ function WorkspaceForm({ studio, card }) {
       </fieldset>
       {error && <p className="sf-studio-error" role="alert">{error}</p>}
       <div className="sf-studio-submit"><div><span>{selected ? `${selected.duration} seconds · ${selected.credits} ${selected.credits === 1 ? 'credit' : 'credits'}` : 'Loading pricing…'}</span><small>{balance === null ? 'Loading balance…' : `${balance} credits available`}</small></div>
-        <Button type="submit" formNoValidate={!!needsCredits} disabled={locked || !selected?.available || balance === null || (!needsCredits && (!files.length || (modelMode && !values.modelId)))}>{busy ? `Uploading · ${upload}%` : 'Generate video'}</Button>
+        <Button type="submit" formNoValidate={!!needsCredits} disabled={locked || !selected?.available || balance === null || (!needsCredits && (modelMode ? !(files[0] && files[1] && values.modelId) : !files.length))}>{busy ? `Uploading · ${upload}%` : 'Generate video'}</Button>
       </div>
       {catalog && !selected?.available && <p role="status" className="sf-workspace-hint">This presentation isn’t available yet. You can explore the options above.</p>}
     </form>}

@@ -27,7 +27,7 @@ function validate(body, files, models = []) {
   const mode = text(body.mode, 40), config = MODES[mode];
   if (!config || config.studio === 'commercial') reject('Choose a supported studio.');
   if (!files.length || files.length > config.images || !files.every(validImage)) reject('Upload valid JPG, PNG or WEBP photographs, up to 8 MB each.');
-  if (mode === 'fashion_mannequin' && files.length !== 2) reject('Upload both front and back garment photographs.');
+  if ((mode === 'fashion_mannequin' || mode.startsWith('fashion_model_')) && files.length !== 2) reject('Upload both front and back garment photographs.');
   const result = { mode, title: text(body.title, 100), instructions: text(body.instructions), style: text(body.style, 30), category: text(body.category, 30), enhance: body.enhance === 'true' };
   if (mode === 'quick_ad' && !['food','reveal','studio','social'].includes(result.style)) reject('Choose a Quick Ad style.');
   if (mode === 'product_studio' && (!categories.includes(result.category) || !styles.includes(result.style))) reject('Choose a product category and style.');

@@ -4,8 +4,8 @@ const STUDIO_CREDIT_COSTS = Object.freeze({ quick_ad: 1, fashion_mannequin: 1, f
 const MODES = Object.freeze({
   quick_ad: { studio: 'quick', duration: 5, images: 1, video: MODELS.quick, estimate: .43 },
   fashion_mannequin: { studio: 'fashion', duration: 5, images: 2, video: MODELS.quick, estimate: .51 },
-  fashion_model_5s: { studio: 'fashion', duration: 5, images: 1, video: MODELS.motion, estimate: .495, approval: true },
-  fashion_model_10s: { studio: 'fashion', duration: 10, images: 1, video: MODELS.motion, estimate: .915, approval: true },
+  fashion_model_5s: { studio: 'fashion', duration: 5, images: 2, video: MODELS.motion, estimate: .495, approval: true },
+  fashion_model_10s: { studio: 'fashion', duration: 10, images: 2, video: MODELS.motion, estimate: .915, approval: true },
   product_studio: { studio: 'product', duration: 5, images: 5, video: MODELS.quick, estimate: .43 },
   auto_cinematic: { studio: 'auto', duration: 10, images: 5, video: MODELS.motion, estimate: 1 },
   auto_voiceover: { studio: 'auto', duration: 15, images: 5, video: MODELS.motion, estimate: 1.54 },
