@@ -32,7 +32,7 @@ export default function StudioWorkspace() {
   const card = STUDIO_CARDS.find(item => item.id === studio);
   const { user } = useContext(AuthContext);
   if (card?.comingSoon && !user?.isAdmin) {
-    return <main className="sf-studios"><h1>{card.name}</h1><p>Coming soon</p><Link to="/create">Explore all studios</Link></main>;
+    return <main className="sf-studios"><h1>{card.name}</h1><p>Open Fashion Studio, Quick Ad, or AI Commercial.</p><Link to="/create">Explore all studios</Link></main>;
   }
   return <WorkspaceForm studio={studio} card={card} />;
 }

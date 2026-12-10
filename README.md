@@ -9,7 +9,7 @@ SpreadFast helps small businesses turn product photos into video ads for social 
 | Studio | Start with | What you get |
 | --- | --- | --- |
 | AI Commercial | A product photo and a short brief | Standard is a 22-second, three-scene video (6+8+8) for 4 credits. Premium is a 30-second, four-scene video (6+8+8+8) for 8 credits, using the same fast video model. Add your logo or contact details if you want them in the ad. |
-| Fashion Studio | Front and back photos of the same garment | A five-second fashion video that presents the outfit on an invisible mannequin. Select Fashion Studio inside Quick Ad. |
+| Fashion Studio | Front and back photos for an invisible mannequin, or one front photo for an AI model | Mannequin is a five-second video for 1 credit. AI model is 5 seconds for 2 credits or 10 seconds for 3 credits. You review the outfit before the model video is made. |
 | Quick Ad | One product photo | A five-second product video in your chosen style, ready to download and share. |
 
 Sign in, choose a format, and upload your photos. You can buy generation credits in naira through Paystack. Open **My Ads** to follow a generation, revisit previous ads, or download a finished video.
@@ -18,7 +18,7 @@ Sign in, choose a format, and upload your photos. You can buy generation credits
 
 The [studio expansion](https://github.com/fatihu45/spreadfast/pull/39) brings the three formats into one Create workspace and adds an AI model option to Fashion Studio. With that option, you review the outfit on the model before generating the video.
 
-**Auto Studio** (vehicle showcases) and **Product Studio** (product videos for items such as bags and shoes) are marked **Coming soon** in the expansion while testing continues.
+**Auto Studio** (vehicle showcases) and **Product Studio** (bags, shoes and similar products) stay visible in the workspace, but they are not open for customers yet.
 
 ## Local development
 

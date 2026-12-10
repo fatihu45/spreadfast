@@ -23,7 +23,7 @@ test.each([false, true])('studio rollout order and links are consistent (marketi
   expect(cards.slice(0,3).map(card => card.querySelector('a').pathname)).toEqual(['/ai-commercials','/studios/fashion','/quick-ad']);
   cards.slice(0,3).forEach(card => expect(card.textContent).not.toContain('Coming soon'));
   cards.slice(3).forEach(card => {
-    expect(card.textContent).toContain('Coming soon');
+    expect(card.textContent).not.toContain('Coming soon');
     expect(card.querySelector('a')).toBeNull();
   });
   if (!marketing) expect(host.textContent).toContain('12 credits available');
@@ -37,12 +37,13 @@ test('catalog failure preserves rollout availability', async () => {
   await mountScreen(<StudioCards />);
   expect(host.querySelectorAll('a')).toHaveLength(3);
   expect(host.querySelector('a[href="/ai-commercials"]')).not.toBeNull();
-  expect(host.textContent.match(/Coming soon/g)).toHaveLength(2);
+  expect(host.textContent).not.toContain('Coming soon');
 });
 
 test.each(['auto','product'])('unreleased %s deep link shows a notice before loading the generator', async studio => {
   await mountWorkspace('/studios/' + studio);
-  expect(host.textContent).toContain('Coming soon');
+  expect(host.textContent).toContain('Open Fashion Studio, Quick Ad, or AI Commercial.');
+  expect(host.textContent).not.toContain('Coming soon');
   expect(host.querySelector('input[type="file"]')).toBeNull();
   expect(axios.get).not.toHaveBeenCalled();
 });

@@ -71,7 +71,7 @@ Existing: `MONGODB_URI`, `JWT_SECRET`, `FAL_KEY`, Cloudinary settings, OpenRoute
 New:
 
 - `STUDIO_WORKER_ENABLED=true` enables Mongo-backed workers in the existing backend.
-- `STUDIO_ENABLED_MODES` is an explicit comma-separated list from the pricing catalog. Start with modes approved for launch. Until set, new modes remain Coming soon. Enabling durable Quick Ad/mannequin requires including `quick_ad`/`fashion_mannequin`; otherwise their legacy pipeline remains usable.
+- `STUDIO_ENABLED_MODES` is an explicit comma-separated list from the pricing catalog. Start with modes approved for launch. Until set, new modes stay closed. Enabling durable Quick Ad/mannequin requires including `quick_ad`/`fashion_mannequin`; otherwise their legacy pipeline remains usable.
 - `USD_NGN_RATE`, `STUDIO_MIN_MARGIN` (fraction), `STUDIO_OVERHEAD_USD`, optionally `STUDIO_PAYMENT_FEE_RATE`.
 - Optional `STUDIO_CREDITS_FASHION_MODEL_5S`, `_FASHION_MODEL_10S`, `_PRODUCT_STUDIO`, `_AUTO_CINEMATIC`, `_AUTO_VOICEOVER`, `_COMMERCIAL_STANDARD`, `_COMMERCIAL_PREMIUM` (full `STUDIO_CREDITS_` prefix for every name).
 - `STUDIO_MODEL_HAUSA_MALE`, `STUDIO_MODEL_HAUSA_FEMALE`, `STUDIO_MODEL_YORUBA_MALE`, `STUDIO_MODEL_YORUBA_FEMALE`, `STUDIO_MODEL_IGBO_MALE`, `STUDIO_MODEL_IGBO_FEMALE`: optional operator-supplied adult model photograph overrides on Cloudinary. Six original AI-generated adult models are bundled by default.

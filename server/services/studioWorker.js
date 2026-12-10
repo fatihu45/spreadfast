@@ -1,7 +1,7 @@
 const { randomUUID } = require('node:crypto');
 const cloudinaryDefault = require('cloudinary').v2;
 const { resolveModelReference } = require('./fashionModels');
-const { MODELS } = require('../config/studios');
+const { MODELS, workerEnabled } = require('../config/studios');
 const { providerUrl, imagePrompt, motionPrompt, narration } = require('./studioInputs');
 const { runQueuedFalJob } = require('./aiCommercialProviders');
 const { finishGeneration, failGeneration } = require('./quickAdCredits');
@@ -172,7 +172,7 @@ async function runOne(DB, id, processJob = createProcessor()) {
   return true;
 }
 function startStudioWorker(DB, connected, env = process.env) {
-  if (env.STUDIO_WORKER_ENABLED !== 'true') return () => {};
+  if (!workerEnabled(env)) return () => {};
   let busy = false, stopped = false;
   const tick = async () => {
     if (busy || stopped || !connected()) return;

@@ -35,7 +35,7 @@ export function StudioCards({ marketing = false }) {
     if (!marketing) return <article className="sf-studio-card sf-studio-row" key={card.id}>
       <Row className="sf-studio-row__link" {...linkProps}>
         <img src={card.image} alt="" width="88" height="88" loading={index < 3 ? 'eager' : 'lazy'} decoding="async" />
-        <div className="sf-studio-row__copy"><h2>{card.name}</h2><p>{conciseDescriptions[card.id]}</p><small>{card.duration} · {privatePreview ? 'Private preview' : unavailable ? 'Coming soon' : price}</small></div>
+        <div className="sf-studio-row__copy"><h2>{card.name}</h2><p>{conciseDescriptions[card.id]}</p><small>{[card.duration, privatePreview ? 'Private preview' : unavailable ? null : price].filter(Boolean).join(' · ')}</small></div>
         {!unavailable && <span className="sf-studio-row__chevron" aria-hidden="true">›</span>}
       </Row>
     </article>;
@@ -43,7 +43,7 @@ export function StudioCards({ marketing = false }) {
       <div className="sf-studio-card__media"><img src={card.image} alt={card.alt} loading={index < 2 ? 'eager' : 'lazy'} decoding="async" width="1200" height="800" /><span className="sf-studio-card__duration">{card.duration}</span></div>
       <div className="sf-studio-card__body"><p className="sf-studio-eyebrow">{card.eyebrow}</p><h2>{card.name}</h2><p className="sf-studio-card__description">{card.description}</p>
         <div className="sf-studio-card__footer">
-          <span className="sf-studio-meta">{card.comingSoon ? 'Coming soon' : price}<small>Illustrative concept</small></span>
+          <span className="sf-studio-meta">{card.comingSoon ? '' : price}<small>Illustrative concept</small></span>
           {!card.comingSoon && <Link {...linkProps}>Open {card.name}<span aria-hidden="true">↗</span></Link>}
         </div>
       </div>

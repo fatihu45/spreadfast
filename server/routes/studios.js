@@ -4,7 +4,7 @@ const cloudinaryDefault = require('cloudinary').v2;
 const { authenticateToken } = require('../middleware/auth');
 const { quickAdAccountOnly } = require('../services/quickAdAccess');
 const { isAdmin } = require('../services/adminAccess');
-const { MODES, quote, requireMode, presets } = require('../config/studios');
+const { MODES, quote, requireMode, presets, workerEnabled } = require('../config/studios');
 const { validate, providerUrl, narrationSummary, vehicleDetails } = require('../services/studioInputs');
 const { beginGeneration, failGeneration } = require('../services/quickAdCredits');
 const { readBranding, uploadBranding } = require('../services/quickAdBranding');
@@ -16,7 +16,7 @@ function createStudiosRouter({ authenticate = authenticateToken, cloudinary = cl
   router.use(authenticate, quickAdAccountOnly);
   function canPreview(req) { return isAdmin(req.user, env); }
   function requirePreview(req) {
-    if (!canPreview(req)) throw Object.assign(new Error('Coming soon'), { statusCode: 403, quickAdSafe: true });
+    if (!canPreview(req)) throw Object.assign(new Error('This studio is not open.'), { statusCode: 403, quickAdSafe: true });
   }
   function checkModeAccess(req, mode) {
     if (['auto', 'product'].includes(MODES[mode]?.studio)) requirePreview(req);
@@ -39,7 +39,7 @@ function createStudiosRouter({ authenticate = authenticateToken, cloudinary = cl
         return res.json(publicGeneration(prior, await DB.User.findOne({id:req.user.id})));
       }
       const q = requireMode(req.body.mode, env);
-      if (env.STUDIO_WORKER_ENABLED !== 'true' || !env.FAL_KEY) throw Object.assign(new Error('This studio is being prepared.'), {statusCode:503,quickAdSafe:true});
+      if (!workerEnabled(env) || !env.FAL_KEY) throw Object.assign(new Error('This studio is being prepared.'), {statusCode:503,quickAdSafe:true});
       const input = validate(req.body, req.files?.images || [], presets(env));
       if (input.mode === 'auto_voiceover' && !narrationSummary(input).withinLimit) throw Object.assign(new Error('Shorten the sales details to fit a 15-second voiceover (32 words, up to 230 characters).'), {statusCode:400,quickAdSafe:true});
       const recent = await DB.QuickAdGeneration.find({userId:req.user.id,provider:'studios'});
@@ -69,7 +69,7 @@ function createStudiosRouter({ authenticate = authenticateToken, cloudinary = cl
   router.enqueue = enqueue;
   router.post('/jobs/:id/retry',async(req,res)=>{
     try {
-      if (env.STUDIO_WORKER_ENABLED !== 'true') throw Object.assign(new Error('Video finishing is temporarily unavailable. Please try again later.'), {statusCode:503,quickAdSafe:true});
+      if (!workerEnabled(env)) throw Object.assign(new Error('Video finishing is temporarily unavailable. Please try again later.'), {statusCode:503,quickAdSafe:true});
       const DB=req.app.locals.db;
       await DB.withTransaction(async tx=>{
         const job=await tx.QuickAdGeneration.findOne({id:req.params.id,userId:req.user.id,provider:'studios'});
