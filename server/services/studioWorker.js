@@ -90,7 +90,7 @@ function createProcessor({ cloudinary = cloudinaryDefault, getFal, queue = runQu
       }
       const garmentCategory = ['tops', 'bottoms', 'one-pieces'].includes(input.garmentCategory) ? input.garmentCategory : 'one-pieces';
       const tryonKey = job.tryonRedos ? `tryon-${job.tryonRedos}` : 'tryon';
-      const url = await stageAsset(tryonKey, MODELS.tryon, { model_image: providerUrl(assets.modelReference.url), garment_image: sources[0], category: garmentCategory, garment_photo_type: 'flat-lay', segmentation_free: false, mode: 'quality', num_samples: 1, seed: 1 + (job.tryonRedos || 0), output_format: 'png' }, 'imageGeneration', .075);
+      const url = await stageAsset(tryonKey, MODELS.tryon, { model_image: providerUrl(assets.modelReference.url), garment_image: sources[0], category: garmentCategory, garment_photo_type: 'auto', segmentation_free: false, mode: 'quality', num_samples: 1, seed: 1 + (job.tryonRedos || 0), output_format: 'png' }, 'imageGeneration', .075);
       images = [url];
       await save({ imageUrl: url });
       if (!job.approvedAt) { await save({ stage: 'awaiting_approval', workerUntil: new Date(0) }); return; }
