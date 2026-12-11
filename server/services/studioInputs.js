@@ -41,6 +41,9 @@ function validate(body, files, models = []) {
     result.background = body.background; result.motion = body.motion;
     // Try-on keeps the selected photograph background; no unverified editing stage.
     if (body.background !== 'studio') reject('Only the selected model’s studio background is currently supported.');
+    const garmentCategory = body.garmentCategory ? text(body.garmentCategory, 20) : 'one-pieces';
+    if (!['one-pieces', 'tops', 'bottoms'].includes(garmentCategory)) reject('Choose a full outfit, a top, or trousers.');
+    result.garmentCategory = garmentCategory;
   }
   if (config.studio === 'auto') {
     if (files.length < 2) reject('Upload at least two different vehicle views.');

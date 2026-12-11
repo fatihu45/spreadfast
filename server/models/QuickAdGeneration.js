@@ -67,6 +67,7 @@ const schema = new mongoose.Schema({
   workerAttempts: Number,
   finalizationRetries: Number,
   approvedAt: Date,
+  tryonRedos: { type: Number, min: 0, default: 0 },
   outputDurationSeconds: Number,
   currency: { type: String, default: 'USD' },
   providerUsage: [mongoose.Schema.Types.Mixed],

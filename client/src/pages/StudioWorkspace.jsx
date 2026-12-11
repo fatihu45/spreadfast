@@ -48,7 +48,7 @@ function WorkspaceForm({ studio, card }) {
   const [files, setFiles] = useState([]);
   const [views, setViews] = useState([]);
   const [previews, setPreviews] = useState([]);
-  const [values, setValues] = useState({ style: 'luxury', category: 'shoes', background: 'studio', motion: 'pose', condition: '' });
+  const [values, setValues] = useState({ style: 'luxury', category: 'shoes', garmentCategory: 'one-pieces', background: 'studio', motion: 'pose', condition: '' });
   const [branding, setBranding] = useState({ mode: 'none' });
   const [balance, setBalance] = useState(null);
   const [error, setError] = useState('');
@@ -241,8 +241,19 @@ function WorkspaceForm({ studio, card }) {
       <h2>{job ? jobStatus(job) : 'Opening your saved ad'}</h2>
       {job?.status === 'pending' && job.stage !== 'awaiting_approval' && <GenerationProgress job={job} />}
       {busy && job?.status === 'failed' && <GenerationProgress job={{ ...job, status: 'pending', stage: 'finalizing' }} />}
-      {job?.imageUrl && job.status !== 'completed' && <img className="sf-studio-preview" src={job.imageUrl} alt="Your generated outfit or product preview" />}
-      {job?.stage === 'awaiting_approval' && <><p>Check the colour, fit, embroidery and details before making your video.</p><div className="sf-result-actions"><Button disabled={busy} onClick={() => review('approve')}>{busy ? 'Saving…' : 'Approve and create video'}</Button><Button disabled={busy} variant="secondary" onClick={() => review('cancel')}>Cancel without charge</Button></div></>}
+      {job?.imageUrl && job.status !== 'completed' && job.stage !== 'awaiting_approval' && <img className="sf-studio-preview" src={job.imageUrl} alt="Your generated outfit or product preview" />}
+      {job?.stage === 'awaiting_approval' && <>
+        <div className="sf-tryon-compare">
+          {job.garmentImageUrl && <figure><img src={job.garmentImageUrl} alt="Uploaded outfit" /><figcaption>Your outfit</figcaption></figure>}
+          <figure><img src={job.imageUrl} alt="Model wearing your outfit" /><figcaption>On the model</figcaption></figure>
+        </div>
+        <p>The model should look dressed in your outfit. Colour and length should match. Fine embroidery may differ.</p>
+        <div className="sf-result-actions">
+          <Button disabled={busy} onClick={() => review('approve')}>{busy ? 'Saving…' : 'Approve and create video'}</Button>
+          {job.tryonRedoAvailable && <Button disabled={busy} variant="secondary" onClick={() => review('redo')}>Try again once</Button>}
+          <Button disabled={busy} variant="secondary" onClick={() => review('cancel')}>Cancel without charge</Button>
+        </div>
+      </>}
       {job?.status === 'completed' && <>{videoSource(job) ? <video className="sf-studio-preview" src={videoSource(job)} controls playsInline /> : <p>Your ad is saved. Open My Ads to load the video.</p>}<div className="sf-result-actions"><Button onClick={startAnother}>Create another ad</Button><Link to="/my-ads">View and download</Link></div></>}
       {job?.status === 'failed' && <><p>{job.cancelled ? 'Your try-on was cancelled. No credits were charged.' : 'No credits were charged. Your saved work stays in My Ads.'}</p><div className="sf-result-actions">{recoveryPath(job) && <Button disabled={busy} onClick={retry}>Retry finishing video</Button>}<Button variant="secondary" disabled={busy} onClick={startAnother}>Create another ad</Button></div></>}
       {progressError && <p role="alert">{progressError} <button className="sf-text-button" onClick={() => setPollRevision(value => value + 1)}>Check again</button></p>}
@@ -251,14 +262,14 @@ function WorkspaceForm({ studio, card }) {
       {busy && <GenerationProgress compact job={{ status: 'pending', stage: 'uploading' }} />}
       <fieldset disabled={locked}>
         <legend>{studio === 'fashion' ? 'Your outfit' : studio === 'auto' ? 'Vehicle photos' : 'Your product'}</legend>
-        <label className="sf-studio-upload"><strong>{files.length ? 'Add or change photos' : 'Choose photos'}</strong><span>{modelMode ? 'One clear front photo' : studio === 'auto' ? '2–5 views of the same vehicle' : 'Up to five views of the same product'} · Up to 8 MB each</span><input aria-label="Upload photographs" type="file" multiple={!modelMode} accept="image/jpeg,image/png,image/webp" onChange={addPhotos} /></label>
+        <label className="sf-studio-upload"><strong>{files.length ? 'Add or change photos' : 'Choose photos'}</strong><span>{modelMode ? 'One full-length photo of the outfit alone, on a plain background' : studio === 'auto' ? '2–5 views of the same vehicle' : 'Up to five views of the same product'} · Up to 8 MB each</span><input aria-label="Upload photographs" type="file" multiple={!modelMode} accept="image/jpeg,image/png,image/webp" onChange={addPhotos} /></label>
         <div className={`sf-upload-previews${studio === 'auto' ? ' sf-vehicle-photos' : ''}`}>{previews.map((url, index) => <figure key={url}><img src={url} alt={`Uploaded view ${index + 1}`} />
           {studio === 'auto' && <><label className="sr-only" htmlFor={`view-${index}`}>Photo {index + 1} view</label><select id={`view-${index}`} value={views[index]} onChange={event => { const value = event.target.value; setViews(current => current.map((view, i) => i === index ? value : view)); requestKey.current = null; }}>{viewNames.map(view => <option key={view} value={view}>{view[0].toUpperCase() + view.slice(1)}</option>)}</select><div className="sf-photo-order"><button type="button" disabled={index === 0} aria-label={`Move photo ${index + 1} earlier`} onClick={() => movePhoto(index, -1)}>Earlier</button><button type="button" disabled={index === files.length - 1} aria-label={`Move photo ${index + 1} later`} onClick={() => movePhoto(index, 1)}>Later</button></div></>}
           <button type="button" onClick={() => { setFiles(current => current.filter((_, i) => i !== index)); setViews(current => current.filter((_, i) => i !== index)); requestKey.current = null; }} aria-label={`Remove uploaded view ${index + 1}`}>Remove</button>
         </figure>)}</div>
         {studio === 'auto' && files.length > 0 && <p>Arrange your photos in order. Your {voiceover ? 'first three views' : 'first two views'} make the video{voiceover && files.length === 2 ? '; the first view also closes the ad' : ''}.</p>}
         {studio === 'product' && <div className="sf-studio-fields"><label>Product type<select value={values.category} onChange={event => setValue('category', event.target.value)}>{['shoes', 'bags', 'watches', 'jewellery', 'perfumes', 'electronics', 'other'].map(value => <option key={value} value={value}>{value[0].toUpperCase() + value.slice(1)}</option>)}</select></label><label>Style<select value={values.style} onChange={event => setValue('style', event.target.value)}>{[['luxury', 'Clean showcase'], ['reveal', 'Cinematic reveal'], ['rotation', 'Gentle rotation'], ['lifestyle', 'Lifestyle']].map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label></div>}
-        {modelMode && <><FashionModelPicker models={models} value={values.modelId} onChange={id => setValue('modelId', id)} /><p className="sf-workspace-hint">Your model keeps this studio background. You’ll review the outfit before animation.</p></>}
+        {modelMode && <><div className="sf-segmented" role="group" aria-label="What to put on the model">{[['one-pieces', 'Full outfit'], ['tops', 'Top'], ['bottoms', 'Trousers']].map(([value, label]) => <button key={value} type="button" disabled={locked} aria-pressed={values.garmentCategory === value} onClick={() => setValue('garmentCategory', value)}>{label}</button>)}</div><FashionModelPicker models={models} value={values.modelId} onChange={id => setValue('modelId', id)} /><p className="sf-workspace-hint">Photograph the outfit by itself, full length, on a plain background. The model’s face stays and their clothes are replaced. You’ll review the fitting before the video.</p></>}
         {studio === 'auto' && <>
           {voiceover && vehicleIdentity(true)}
           <details className="sf-studio-extras"><summary className="sf-disclosure-trigger">{voiceover ? 'Sales details' : 'Vehicle details'} <span>Optional</span></summary>{!voiceover && vehicleIdentity(false)}

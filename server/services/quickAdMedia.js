@@ -152,6 +152,10 @@ function publicGeneration(generation, user) {
   const commercialImageUrl = generation.commercialImage?.url || generation.imageUrl;
   // Return only generated image previews, never source uploads or internal metadata.
   if (commercialImageUrl) result.imageUrl = commercialImageUrl;
+  if (generation.stage === 'awaiting_approval' && Array.isArray(generation.sourceImageUrls) && generation.sourceImageUrls[0]) {
+    result.garmentImageUrl = generation.sourceImageUrls[0];
+    result.tryonRedoAvailable = (generation.tryonRedos || 0) < 1;
+  }
   if (generation.status !== 'completed') return result;
   if (generation.freePreview && !result.downloadable) {
     const token = jwt.sign({ generationId: generation.id, userId: user.id, tokenVersion: user.tokenVersion || 0 },

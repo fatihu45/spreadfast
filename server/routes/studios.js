@@ -85,6 +85,21 @@ function createStudiosRouter({ authenticate = authenticateToken, cloudinary = cl
       res.status(202).json({success:true});
     }catch(error){safeError(res,error);}
   });
+  router.post('/jobs/:id/redo', async (req, res) => {
+    try {
+      if (!workerEnabled(env)) throw Object.assign(new Error('A new preview is temporarily unavailable. Please try again later.'), { statusCode: 503, quickAdSafe: true });
+      const DB = req.app.locals.db;
+      await DB.withTransaction(async tx => {
+        const job = await tx.QuickAdGeneration.findOne({ id: req.params.id, userId: req.user.id, provider: 'studios', status: 'pending', stage: 'awaiting_approval' });
+        if (!job || job.deletedAt) throw Object.assign(new Error('Only an unapproved try-on can be tried again.'), { statusCode: 409, quickAdSafe: true });
+        if ((job.tryonRedos || 0) >= 1) throw Object.assign(new Error('This outfit already used its free new preview.'), { statusCode: 409, quickAdSafe: true });
+        const assets = { ...(job.studioAssets || {}) };
+        delete assets.tryon;
+        await tx.QuickAdGeneration.updateOne({ id: job.id, status: 'pending', stage: 'awaiting_approval' }, { $set: { stage: 'queued', workerUntil: new Date(0), studioAssets: assets, imageUrl: null }, $inc: { tryonRedos: 1 } });
+      });
+      res.status(202).json({ success: true });
+    } catch (error) { safeError(res, error); }
+  });
   router.post('/jobs/:id/approve',async(req,res)=>{
     try {
       const DB=req.app.locals.db;
