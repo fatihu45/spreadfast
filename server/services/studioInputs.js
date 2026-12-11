@@ -63,6 +63,15 @@ function providerUrl(value) {
   return url.href;
 }
 const accuracy = 'Preserve exact identity, colour, materials, logos, texture, shape and visible details. Do not invent unseen surfaces, text, embroidery, buttons, accessories, wheels or features. No duplication or morphing.';
+function fittingPrompt(input) {
+  const piece = input.garmentCategory === 'tops'
+    ? 'Replace only the upper garment. Keep the lower clothes already on the person.'
+    : input.garmentCategory === 'bottoms'
+      ? 'Replace only the trousers or skirt. Keep the upper clothes already on the person.'
+      : 'The uploaded garment is the full outfit. Replace both the upper and lower clothes.';
+  const retry = input.tryonRedos ? ' Make a new photograph with a slightly different natural stance. Do not change the person or the garment.' : '';
+  return `${accuracy} The first image is the person. The second image is the garment. Dress that person in the exact garment. Keep their face, skin, body proportions, hands, pose and studio background. Remove the clothes that the garment replaces. Preserve the garment colour, fabric texture, print placement, embroidery, seams, buttons, zippers, pockets, sleeve shape, collar, neckline, hem, length, silhouette and proportions. Do not design a new dress, neckline, sleeves, pattern or accessories. Do not shorten or lengthen the garment. ${piece} One full-body photograph.${retry}`;
+}
 function imagePrompt(input, index = 0) {
   if (input.mode === 'quick_ad') return require('../routes/quickAds').buildCommercialImagePrompt(input.style,input.instructions);
   if (input.mode === 'fashion_mannequin') return require('../routes/quickAds').buildFashionImagePrompt(index ? 'back' : 'front',input.instructions);
@@ -90,4 +99,4 @@ function narrationSummary(input) {
   const words = script ? script.split(/\s+/).length : 0;
   return { script, words, characters: script.length, withinLimit: words <= 32 && script.length <= 230 };
 }
-module.exports = { validate, validImage, providerUrl, imagePrompt, motionPrompt, narration, narrationSummary, vehicleDetails, categories, styles, text };
+module.exports = { validate, validImage, providerUrl, imagePrompt, fittingPrompt, motionPrompt, narration, narrationSummary, vehicleDetails, categories, styles, text };
