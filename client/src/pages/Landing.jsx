@@ -281,6 +281,7 @@ export default function LandingPage() {
             <div><h2>Explore</h2><ul>
               <li><Link to="/my-ads">My Ads</Link></li>
               <li><a href="#how-it-works">How it works</a></li>
+              <li><a href="/guides/video-advert-from-product-photos">How to make a video advert from product photos</a></li>
               <li><a href="#faq">FAQ</a></li>
             </ul></div>
             <div><h2>Connect</h2><ul>
