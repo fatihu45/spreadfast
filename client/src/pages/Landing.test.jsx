@@ -43,6 +43,13 @@ test.each([null, { role: 'company' }, { role: 'promoter' }])('AI product links w
   expect(host.textContent).not.toContain('Earn with SpreadFast');
 });
 
+test('footer links to the product photo video advert guide', () => {
+  render();
+  const link = host.querySelector('footer a[href="/guides/video-advert-from-product-photos"]');
+  expect(link).not.toBeNull();
+  expect(link.textContent).toBe('How to make a video advert from product photos');
+});
+
 test('keeps header destinations, existing support links and working section anchors', () => {
   render();
   const links = [...host.querySelectorAll('a')].map(node => node.getAttribute('href'));
