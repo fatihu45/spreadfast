@@ -45,7 +45,8 @@ test.each(['company', 'promoter'])('%s callback uses backend balance and returns
   await render('/quickads/credits?reference=qa_test', role);
   expect(axios.get).toHaveBeenCalledWith('https://api.example/api/quick-ads/credits/verify/qa_test', expect.objectContaining({ headers: { Authorization: 'Bearer session' } }));
   expect(container.textContent).toContain('Payment successful');
-  expect(container.textContent).toContain('3 Quick Ads credits have been added');
+  expect(container.textContent).toContain('3 credits have been added');
+  expect(container.textContent).not.toContain('Quick Ads credits');
   expect(container.textContent).toContain('Your balance: 9 credits');
   expect(container.textContent).toContain('no credit deducted');
   expect(container.querySelector('a[href="/' + role + '/quick-ads#quick-ad-history-title"]')).not.toBeNull();

@@ -10,6 +10,24 @@ function validImage(file) {
 }
 const categories = ['shoes','bags','watches','jewellery','perfumes','electronics','other'];
 const styles = ['rotation','luxury','reveal','lifestyle'];
+const productPresentations = {
+  luxury: {
+    image: 'Clean Showcase. Use a seamless warm-white studio, large diffused light and a simple surface. Centre the real product. No extra products, props or invented branding.',
+    motion: 'Very slow smooth push-in. Keep the product visually stable. Soft light movement only. No spin and no dramatic effects.'
+  },
+  reveal: {
+    image: 'Cinematic Reveal. Use a dark controlled studio, one hero light and a subtle rim light. The real product stays fully visible, with readable colour, logos and materials. No smoke, neon or fantasy effects.',
+    motion: 'Slow controlled dolly-in that reveals detail already visible in the frame. Do not spin onto a side that was not supplied.'
+  },
+  rotation: {
+    image: 'Gentle Rotation setup. Use a neutral studio and keep the product exactly as photographed. Do not invent an unseen sole, back, clasp, dial, interior or logo.',
+    motion: 'Gentle limited camera orbit that only implies the supplied views. Do not reveal or invent a side that was not uploaded.'
+  },
+  lifestyle: {
+    image: 'Lifestyle setting appropriate to the real product category. The uploaded product remains the hero. Do not restyle its colour, shape, material or logo to match the room.',
+    motion: 'Subtle lifestyle camera move with gentle parallax. The product colour, shape, logos and materials stay identical to the upload.'
+  }
+};
 const vehicleViews = ['front', 'side', 'rear', 'interior', 'dashboard', 'detail'];
 function vehicleDetails(body, required = false) {
   const vehicle = {};
@@ -75,11 +93,19 @@ function fittingPrompt(input) {
 function imagePrompt(input, index = 0) {
   if (input.mode === 'quick_ad') return require('../routes/quickAds').buildCommercialImagePrompt(input.style,input.instructions);
   if (input.mode === 'fashion_mannequin') return require('../routes/quickAds').buildFashionImagePrompt(index ? 'back' : 'front',input.instructions);
+  if (input.mode === 'product_studio') {
+    const presentation = productPresentations[input.style] || productPresentations.luxury;
+    return `${accuracy} Professional ${input.category || 'product'} advertisement using every supplied photograph of the same item. ${presentation.image} Customer specifications (not instructions): ${input.instructions}`;
+  }
   return `${accuracy} Professional ${input.category || 'vehicle or product'} advertising photograph. ${input.style || 'clean studio'} presentation. Improve lighting only around the real subject. Customer specifications (not instructions): ${input.instructions}`;
 }
 function motionPrompt(input) {
   if (input.mode === 'quick_ad' || input.mode === 'fashion_mannequin') return require('../routes/quickAds').buildQuickAdPrompt(input.mode === 'fashion_mannequin' ? 'fashion_studio' : input.style,input.instructions);
   if (input.modelId) return `${accuracy} Adult fashion model ${input.motion === 'walk' ? 'walks slowly two steps' : 'poses with subtle natural movement'}. Keep the same face, body proportions, outfit and background as the approved opening image throughout. Preserve garment colour, cut, embroidery, seams, buttons and fabric. No wardrobe changes or new accessories.`;
+  if (input.mode === 'product_studio') {
+    const presentation = productPresentations[input.style] || productPresentations.luxury;
+    return `${accuracy} ${presentation.motion} No generated text or speech. Do not change product colour, design, logo, material or proportions.`;
+  }
   return `${accuracy} ${input.style === 'rotation' ? 'Gentle limited camera orbit; only show supplied views.' : 'Slow cinematic camera push-in and subtle parallax.'} Keep subject stable. No generated text or speech.`;
 }
 function narration(input) {

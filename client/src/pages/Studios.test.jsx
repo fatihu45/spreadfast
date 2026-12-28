@@ -19,13 +19,10 @@ test.each([false, true])('studio rollout order and links are consistent (marketi
   axios.get.mockResolvedValue({data:{modes:[{studio:'auto', available:true, credits:4},{studio:'product', available:true, credits:1}],quickAdCredits:12}});
   await mountScreen(marketing ? <StudioCards marketing /> : <Studios />);
   const cards = [...host.querySelectorAll('.sf-studio-card')];
-  expect(cards.map(card => card.querySelector('h2').textContent)).toEqual(['AI Commercial','Fashion Studio','Quick Ad','Auto Studio','Product Studio']);
-  expect(cards.slice(0,3).map(card => card.querySelector('a').pathname)).toEqual(['/ai-commercials','/studios/fashion','/quick-ad']);
-  cards.slice(0,3).forEach(card => expect(card.textContent).not.toContain('Coming soon'));
-  cards.slice(3).forEach(card => {
-    expect(card.textContent).not.toContain('Coming soon');
-    expect(card.querySelector('a')).toBeNull();
-  });
+  expect(cards.map(card => card.querySelector('h2').textContent)).toEqual(['AI Commercial','Fashion Studio','Quick Ad','Product Studio']);
+  expect(cards.map(card => card.querySelector('a').pathname)).toEqual(['/ai-commercials','/studios/fashion','/quick-ad','/studios/product']);
+  cards.forEach(card => expect(card.textContent).not.toContain('Coming soon'));
+  cards.forEach(card => expect(card.textContent).not.toContain('Auto Studio'));
   if (!marketing) expect(host.textContent).toContain('12 credits available');
 });
 test('client upload validation rejects oversize, empty, wrong types and excessive images',()=>{const f={type:'image/png',size:100};expect(validateStudioFiles([f])).toBe(true);expect(validateStudioFiles([])).toBe(false);expect(validateStudioFiles([{...f,size:9*1024*1024}])).toBe(false);expect(validateStudioFiles([{...f,type:'image/svg+xml'}])).toBe(false);expect(validateStudioFiles(Array(6).fill(f))).toBe(false);});
@@ -35,17 +32,37 @@ test('history filters request server filtering and deletion removes only the sel
 test('catalog failure preserves rollout availability', async () => {
   axios.get.mockRejectedValue(new Error('Offline'));
   await mountScreen(<StudioCards />);
-  expect(host.querySelectorAll('a')).toHaveLength(3);
+  expect(host.querySelectorAll('a')).toHaveLength(4);
   expect(host.querySelector('a[href="/ai-commercials"]')).not.toBeNull();
   expect(host.textContent).not.toContain('Coming soon');
 });
 
-test.each(['auto','product'])('unreleased %s deep link shows a notice before loading the generator', async studio => {
-  await mountWorkspace('/studios/' + studio);
-  expect(host.textContent).toContain('Open Fashion Studio, Quick Ad, or AI Commercial.');
-  expect(host.textContent).not.toContain('Coming soon');
+test('retired auto studio deep link explains that new videos are unavailable', async () => {
+  await mountWorkspace('/studios/auto');
+  expect(host.textContent).toContain('Auto Studio is no longer offered');
+  expect(host.textContent).toContain('My Ads');
   expect(host.querySelector('input[type="file"]')).toBeNull();
   expect(axios.get).not.toHaveBeenCalled();
+});
+
+test('saved auto studio videos still open from their original link', async () => {
+  axios.get.mockImplementation(url => Promise.resolve({ data: url.includes('/generations/') ? { generationId: 'old-auto', status: 'completed', studioType: 'auto', quickAdCredits: 4, stage: 'completed' } : { quickAdCredits: 4 } }));
+  await mountWorkspace('/studios/auto?job=old-auto');
+  expect(axios.get.mock.calls.some(([url]) => String(url).includes('/generations/old-auto'))).toBe(true);
+  expect(host.textContent).toContain('View and download');
+  expect(host.textContent).not.toContain('Vehicle photos');
+  expect(host.querySelector('input[type="file"]')).toBeNull();
+});
+
+test('product studio is open to ordinary accounts', async () => {
+  axios.get.mockImplementation(url => Promise.resolve({ data: url.includes('catalog') ? { modes: [{ studio: 'product', mode: 'product_studio', available: true, credits: 1, images: 5, duration: 5 }], models: [] } : { quickAdCredits: 3 } }));
+  await mountWorkspace('/studios/product');
+  expect(host.querySelector('input[type="file"]')).not.toBeNull();
+  expect(host.textContent).toContain('Clean Showcase');
+  expect(host.textContent).toContain('Cinematic Reveal');
+  expect(host.textContent).toContain('Gentle Rotation');
+  expect(host.textContent).toContain('Lifestyle');
+  expect(host.textContent).not.toContain('no longer offered');
 });
 
 test('uploads can be removed and the chooser resets so the same photo can be selected again', async () => {
@@ -106,16 +123,4 @@ test('starting another finished studio ad uses a fresh idempotency key', async (
     expect(axios.post.mock.calls).toHaveLength(2);
     expect(axios.post.mock.calls[0][2].headers['Idempotency-Key']).not.toBe(axios.post.mock.calls[1][2].headers['Idempotency-Key']);
   } finally { await act(async () => root.render(null)); URL.createObjectURL = create; URL.revokeObjectURL = revoke; }
-});
-
-test('low-credit auto voiceover opens checkout before required vehicle fields are validated', async () => {
-  axios.get.mockResolvedValue({data:{quickAdCredits:0, modes:[{studio:'auto', mode:'auto_voiceover', available:true, credits:7}]}});
-  await mountWorkspace('/studios/auto', true);
-  await act(async () => [...host.querySelectorAll('button')].find(button => button.textContent.startsWith('With voiceover')).click());
-  const submit = host.querySelector('button[type="submit"]');
-  expect(submit.formNoValidate).toBe(true);
-  expect(host.querySelector('input[required]').value).toBe('');
-  await act(async () => submit.click());
-  expect(host.querySelector('dialog a').getAttribute('href')).toBe('/quickads/credits');
-  expect(axios.post.mock.calls.some(([url]) => url.endsWith('/jobs'))).toBe(false);
 });

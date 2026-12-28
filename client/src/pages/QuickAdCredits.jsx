@@ -10,7 +10,7 @@ import './QuickAdCredits.css';
 const money = (value, decimals = 0) => new Intl.NumberFormat('en-NG', {
   style: 'currency', currency: 'NGN', maximumFractionDigits: decimals, minimumFractionDigits: decimals
 }).format(value);
-const PAYMENT_ERROR = "We couldn't confirm your payment. You have not been charged any Quick Ads credits.";
+const PAYMENT_ERROR = "We couldn't confirm your payment. No credits were added or deducted.";
 
 export default function QuickAdCredits() {
   const { user, token } = useContext(AuthContext);
@@ -67,7 +67,7 @@ export default function QuickAdCredits() {
       } catch {
         if (!controller.signal.aborted) {
           setPhase('failed');
-          setError(reference ? PAYMENT_ERROR : 'We could not load Quick Ads credits. Please try again.');
+          setError(reference ? PAYMENT_ERROR : 'We could not load your credit balance. Please try again.');
         }
       }
     }
@@ -101,8 +101,8 @@ export default function QuickAdCredits() {
       <h1>Credits</h1>
       <p>Create professional ads whenever you need them.</p>
     </header>
-    {!eligibleAccount && <Alert>A company or promoter account is required to purchase Quick Ads credits.</Alert>}
-    {location.state?.outOfCredits && !paid && <Alert>You're out of Quick Ads credits.</Alert>}
+    {!eligibleAccount && <Alert>A company or promoter account is required to purchase credits.</Alert>}
+    {location.state?.outOfCredits && !paid && <Alert>You're out of credits.</Alert>}
     <div className="quick-ad-credit-summary" aria-live="polite">
       <strong>{!eligibleAccount ? 'Company or promoter account required' : balance === null ? 'Loading balance...' : `${balance} ${balance === 1 ? 'credit' : 'credits'}`}</strong>
       <span>Quick Ad starts at 1 credit. Each studio shows its cost before you generate.</span>
@@ -111,7 +111,7 @@ export default function QuickAdCredits() {
     {phase === 'confirming' && <Alert>Confirming your payment...</Alert>}
     {paid && <div className="quick-ad-payment-success" role="status">
       <h2>Payment successful</h2>
-      <p>{paid.creditsPurchased} Quick Ads {paid.creditsPurchased === 1 ? 'credit has' : 'credits have'} been added to your account.</p>
+      <p>{paid.creditsPurchased} {paid.creditsPurchased === 1 ? 'credit has' : 'credits have'} been added to your account.</p>
       <p>Credits added successfully. Your balance: {balance} credits</p>
       <p>Your saved free trial is now unlocked, with no credit deducted.</p>
       <div className="quick-ad-credit-links">

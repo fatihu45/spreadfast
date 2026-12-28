@@ -1,6 +1,10 @@
 # SpreadFast Studios implementation and launch report
 
-Status: feature branch; not deployed. New provider integrations are verified with mocks, not paid live generations. Deployment requires an explicit owner decision and the configuration below. This report distinguishes implemented code from launch prerequisites.
+Customer offering, December 2026: AI Commercial, Fashion Studio, Quick Ad and Product Studio.
+
+Product Studio is available to ordinary accounts when Fal and Cloudinary are configured, unless `STUDIO_PRODUCT=false`. It stays at 1 credit. No purchase price, Paystack flow or credit field changed. If a configured margin check would reject 1 credit, the server uses a fallback of ₦1,600 per dollar, 20% margin and $0.10 overhead, which still clears that price. Auto Studio is removed from customer discovery and new-creation screens. `/studios/auto` explains that new videos are unavailable. `/studios/auto?job=` still opens a saved video. The Auto Studio worker, plans and records are unchanged.
+
+Status below is the original feature-branch report. New provider integrations were verified with mocks, not paid live generations.
 
 ## Implemented
 

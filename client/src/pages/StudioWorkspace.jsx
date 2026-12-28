@@ -18,6 +18,8 @@ import './StudioWorkspace.css';
 
 const viewNames = ['front', 'side', 'rear', 'interior', 'dashboard', 'detail'];
 const defaultMode = studio => studio === 'fashion' ? 'fashion_mannequin' : studio === 'auto' ? 'auto_cinematic' : studio === 'quick' ? 'quick_ad' : 'product_studio';
+// Auto Studio stays in the API and in My Ads. New creation is retired; saved jobs still open.
+const RETIRED_STUDIOS = { auto: { id: 'auto', name: 'Auto Studio', image: '/studios/auto.webp' } };
 export function validateStudioFiles(files, max = 5) {
   return files.length > 0 && files.length <= max && files.every(file => ['image/jpeg', 'image/png', 'image/webp'].includes(file.type) && file.size > 0 && file.size <= 8 * 1024 * 1024);
 }
@@ -29,15 +31,18 @@ function videoSource(job) {
 }
 export default function StudioWorkspace() {
   const { studio } = useParams();
+  const [params] = useSearchParams();
   const card = STUDIO_CARDS.find(item => item.id === studio);
-  const { user } = useContext(AuthContext);
-  if (card?.comingSoon && !user?.isAdmin) {
-    return <main className="sf-studios"><h1>{card.name}</h1><p>Open Fashion Studio, Quick Ad, or AI Commercial.</p><Link to="/create">Explore all studios</Link></main>;
+  const retired = RETIRED_STUDIOS[studio];
+  const historicalJob = params.get('job');
+  if (retired && !historicalJob) {
+    return <main className="sf-studios"><h1>Auto Studio is no longer offered</h1><p>New vehicle showcases are not available. Videos you already made stay in My Ads, where you can play and download them.</p><p><Link to="/create">Explore studios</Link> · <Link to="/my-ads">Open My Ads</Link></p></main>;
   }
-  return <WorkspaceForm studio={studio} card={card} />;
+  if (!card && !(retired && historicalJob)) return <main className="sf-studios"><h1>Choose your studio</h1><Link to="/create">Explore all studios</Link></main>;
+  return <WorkspaceForm studio={studio} card={card || retired} playbackOnly={!!retired} />;
 }
 
-function WorkspaceForm({ studio, card }) {
+function WorkspaceForm({ studio, card, playbackOnly = false }) {
   const [params, setParams] = useSearchParams();
   const { token, user } = useContext(AuthContext);
   const storage = `spreadfast-studio:${user?.id}:${studio}`;
@@ -160,6 +165,7 @@ function WorkspaceForm({ studio, card }) {
     setFiles(reorder); setViews(reorder); requestKey.current = null;
   }
   function startAnother() {
+    if (playbackOnly) return;
     requestKey.current = null; setJobId(''); setJob(null); setError(''); setProgressError('');
     try { localStorage.removeItem(storage); } catch { /* No persisted shortcut. */ }
     setParams({}, { replace: true });
@@ -221,10 +227,11 @@ function WorkspaceForm({ studio, card }) {
     maxLength={name === 'features' ? 300 : 80} value={values[name] || ''} onChange={event => setValue(name, event.target.value)} /></label>;
   const vehicleIdentity = required => <div className="sf-studio-fields">{field('manufacturer', 'Make', required)}{field('vehicleModel', 'Model', required)}{field('year', 'Year', required, 'number')}</div>;
   if (!card) return <main className="sf-studios"><h1>Choose your studio</h1><Link to="/create">Explore all studios</Link></main>;
-  const showLegacy = !jobId && (studio === 'quick' || mode === 'fashion_mannequin');
+  const showLegacy = !playbackOnly && !jobId && (studio === 'quick' || mode === 'fashion_mannequin');
+  const hero = studio === 'fashion' ? 'Bring your outfit to life.' : studio === 'product' ? 'A dedicated product video from your own photos.' : studio === 'auto' ? 'A saved vehicle showcase.' : 'Turn one photo into a short advertisement.';
   return <main className="sf-studios sf-workspace">
     <Link className="sf-studio-back" to="/create">All studios</Link>
-    <header className="sf-studio-workspace-hero"><div><h1>{card.name}</h1><p>{studio === 'fashion' ? 'Bring your outfit to life.' : studio === 'auto' ? 'Give buyers a closer look.' : 'Turn your product photos into a short video.'}</p></div><img src={card.image} alt="" width="88" height="88" /></header>
+    <header className="sf-studio-workspace-hero"><div><h1>{card.name}</h1><p>{hero}</p></div><img src={card.image} alt="" width="88" height="88" /></header>
     {!jobId && studio === 'fashion' && <div className="sf-workspace-choices">
       <div className="sf-segmented" role="group" aria-label="Fashion presentation">
         <button type="button" disabled={locked} aria-pressed={mode === 'fashion_mannequin'} onClick={() => changeMode('fashion_mannequin')}>Mannequin</button>
@@ -254,8 +261,8 @@ function WorkspaceForm({ studio, card }) {
           <Button disabled={busy} variant="secondary" onClick={() => review('cancel')}>Cancel without charge</Button>
         </div>
       </>}
-      {job?.status === 'completed' && <>{videoSource(job) ? <video className="sf-studio-preview" src={videoSource(job)} controls playsInline /> : <p>Your ad is saved. Open My Ads to load the video.</p>}<div className="sf-result-actions"><Button onClick={startAnother}>Create another ad</Button><Link to="/my-ads">View and download</Link></div></>}
-      {job?.status === 'failed' && <><p>{job.cancelled ? 'Your try-on was cancelled. No credits were charged.' : 'No credits were charged. Your saved work stays in My Ads.'}</p><div className="sf-result-actions">{recoveryPath(job) && <Button disabled={busy} onClick={retry}>Retry finishing video</Button>}<Button variant="secondary" disabled={busy} onClick={startAnother}>Create another ad</Button></div></>}
+      {job?.status === 'completed' && <>{videoSource(job) ? <video className="sf-studio-preview" src={videoSource(job)} controls playsInline /> : <p>Your ad is saved. Open My Ads to load the video.</p>}<div className="sf-result-actions">{playbackOnly ? <Link to="/create">Explore studios</Link> : <Button onClick={startAnother}>Create another ad</Button>}<Link to="/my-ads">View and download</Link></div></>}
+      {job?.status === 'failed' && <><p>{job.cancelled ? 'Your try-on was cancelled. No credits were charged.' : 'No credits were charged. Your saved work stays in My Ads.'}</p><div className="sf-result-actions">{recoveryPath(job) && <Button disabled={busy} onClick={retry}>Retry finishing video</Button>}{playbackOnly ? <Link to="/create">Explore studios</Link> : <Button variant="secondary" disabled={busy} onClick={startAnother}>Create another ad</Button>}</div></>}
       {progressError && <p role="alert">{progressError} <button className="sf-text-button" onClick={() => setPollRevision(value => value + 1)}>Check again</button></p>}
       {job?.status !== 'completed' && <Link to="/my-ads">Open My Ads</Link>}
     </section> : <form onSubmit={generate} className="sf-studio-panel sf-studio-form">
@@ -268,7 +275,8 @@ function WorkspaceForm({ studio, card }) {
           <button type="button" onClick={() => { setFiles(current => current.filter((_, i) => i !== index)); setViews(current => current.filter((_, i) => i !== index)); requestKey.current = null; }} aria-label={`Remove uploaded view ${index + 1}`}>Remove</button>
         </figure>)}</div>
         {studio === 'auto' && files.length > 0 && <p>Arrange your photos in order. Your {voiceover ? 'first three views' : 'first two views'} make the video{voiceover && files.length === 2 ? '; the first view also closes the ad' : ''}.</p>}
-        {studio === 'product' && <div className="sf-studio-fields"><label>Product type<select value={values.category} onChange={event => setValue('category', event.target.value)}>{['shoes', 'bags', 'watches', 'jewellery', 'perfumes', 'electronics', 'other'].map(value => <option key={value} value={value}>{value[0].toUpperCase() + value.slice(1)}</option>)}</select></label><label>Style<select value={values.style} onChange={event => setValue('style', event.target.value)}>{[['luxury', 'Clean showcase'], ['reveal', 'Cinematic reveal'], ['rotation', 'Gentle rotation'], ['lifestyle', 'Lifestyle']].map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label></div>}
+        {studio === 'product' && <div className="sf-studio-fields"><label>Product type<select value={values.category} onChange={event => setValue('category', event.target.value)}>{['shoes', 'bags', 'watches', 'jewellery', 'perfumes', 'electronics', 'other'].map(value => <option key={value} value={value}>{value[0].toUpperCase() + value.slice(1)}</option>)}</select></label><label>Style<select value={values.style} onChange={event => setValue('style', event.target.value)}>{[['luxury', 'Clean Showcase'], ['reveal', 'Cinematic Reveal'], ['rotation', 'Gentle Rotation'], ['lifestyle', 'Lifestyle']].map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label></div>}
+        {studio === 'product' && <p className="sf-workspace-hint">Use photos of the same product. Colour, shape, logos, texture and proportions stay as uploaded.</p>}
         {modelMode && <><div className="sf-segmented" role="group" aria-label="What to put on the model">{[['one-pieces', 'Full outfit'], ['tops', 'Top'], ['bottoms', 'Trousers']].map(([value, label]) => <button key={value} type="button" disabled={locked} aria-pressed={values.garmentCategory === value} onClick={() => setValue('garmentCategory', value)}>{label}</button>)}</div><FashionModelPicker models={models} value={values.modelId} onChange={id => setValue('modelId', id)} /><p className="sf-workspace-hint">Include the neckline and the hem. A cropped photo or a garment on the floor makes the model invent sleeves and a neckline. The model’s face stays. You’ll review the fitting before the video.</p></>}
         {studio === 'auto' && <>
           {voiceover && vehicleIdentity(true)}

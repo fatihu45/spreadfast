@@ -16,7 +16,7 @@ import './StudioPolish.css';
 const styles = [
   { id: 'food', name: 'Food Burst', description: 'Make food look fresh and irresistible.', image: '/studios/quick.webp', caption: 'Fresh energy' },
   { id: 'reveal', name: 'Product Reveal', description: 'A cinematic product reveal.', image: '/studios/commercial.webp', caption: 'In the spotlight' },
-  { id: 'studio', name: 'Clean Studio', description: 'Simple, premium product motion.', image: '/studios/product.webp', caption: 'Less. But better.' },
+  { id: 'studio', name: 'Social Pop', description: 'Vibrant, energetic motion for social feeds.', image: '/studios/social-pop.webp', caption: 'Made to be seen.' },
   { id: 'social', name: 'Attention Grabber', description: 'Fast movement made for social media.', image: '/studios/social.webp', caption: 'Make them look.' },
   { id: 'fashion_studio', name: 'Fashion Studio', description: 'Front & back photos into a clean fashion ad.', image: '/studios/mannequin.webp', caption: 'Front to back.' },
 ];

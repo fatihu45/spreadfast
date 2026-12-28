@@ -4,14 +4,14 @@
 
 | Event | Recipient | Backend trigger |
 | --- | --- | --- |
-| Quick Ads credits ready | Purchasing Company or Promoter | Verified payment and committed credit award |
-| New Quick Ads credit purchase | ADMIN_EMAIL | Same committed purchase |
+| Credits ready | Purchasing Company or Promoter | Verified payment and committed credit award |
+| New credit purchase | ADMIN_EMAIL | Same committed purchase |
 | Withdrawal request received | Request owner | Withdrawal and wallet reservation committed |
 | New promoter withdrawal request | ADMIN_EMAIL | Same committed request |
 | Withdrawal paid | Request owner | Actual pending-to-completed transition |
-| Quick Ads payment not completed | Purchase owner | Paystack verification returns failed, matching reference, NGN amount and purchaser email |
-| Low Quick Ads credits | Generation owner | Successful paid generation leaves exactly 1 credit |
-| Quick Ads credits used | Generation owner | Successful paid generation leaves 0 credits |
+| Credit purchase not completed | Purchase owner | Paystack verification returns failed, matching reference, NGN amount and purchaser email |
+| Low credits | Generation owner | Successful paid generation leaves exactly 1 credit |
+| Credits used | Generation owner | Successful paid generation leaves 0 credits |
 | Password changed | Account owner | Successful existing password reset |
 
 No failure email is queued for abandoned/pending checkout, invalid payment identity, ordinary validation errors or failed generation. Generation already deducts only after successful completion, so no credit restoration or misleading restoration email was added. Free previews generate no low/zero-credit messages.

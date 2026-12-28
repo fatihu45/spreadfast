@@ -174,7 +174,7 @@ function verifyPreviewToken(token) {
 }
 function assertDownloadable(generation, user) {
   if (!canDownloadGeneration(generation, user)) {
-    fail('QUICK_AD_DOWNLOAD_LOCKED', 'Buy any Quick Ads credit plan to unlock this video and create more ads.', 403);
+    fail('QUICK_AD_DOWNLOAD_LOCKED', 'Buy any credit plan to unlock this video and create more ads.', 403);
   }
 }
 async function streamVideo(req, res, url, download = false, http = axios) {

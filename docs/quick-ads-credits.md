@@ -1,4 +1,6 @@
-# Quick Ads credits
+# SpreadFast credits
+
+Customer-facing copy says Credit, Credits, credit balance and Buy credits. Stored fields such as `quickAdCredits` and the Paystack purpose `quick_ad_credits` are unchanged. The same balance is used by Quick Ad, Fashion Studio, Product Studio and AI Commercial.
 
 ## Configuration
 
@@ -6,9 +8,9 @@ Prices, credit amounts, labels and recommended plan live in `server/config/quick
 The frontend retrieves this catalog and submits only `planId`. Existing pending purchases retain
 their saved price and credit amount when the catalog changes.
 
-Current Quick Ads credit packages are ₦1,700 for 1 credit, ₦5,000 for 4 credits,
-₦10,000 for 8 credits, and ₦20,000 for 16 credits. Each credit covers one successful
-paid video generation. Bundle quantities are selected by the backend plan catalog.
+Current credit packages are ₦1,700 for 1 credit, ₦5,000 for 4 credits,
+₦10,000 for 8 credits, and ₦20,000 for 16 credits. Package prices and quantities are unchanged.
+Quick Ad and Product Studio use 1 credit. Other studios show their own cost before generation.
 
 Reuse the existing configuration:
 
@@ -46,7 +48,7 @@ Under `/api/quick-ads`:
 ## Accounting and media
 
 New and existing accounts without credit fields start at zero and have one unused preview.
-The first successful preview sets `quickAdFreePreviewUsed`; it never spends a credit. Its original unlocks after the first verified Quick Ads credit purchase,
+The first successful preview sets `quickAdFreePreviewUsed`; it never spends a credit. Its original unlocks after the first verified credit purchase,
 using the server-owned lifetime purchase counter even when the remaining balance reaches zero. Failed generation leaves eligibility intact.
 
 An expiring per-account reservation prevents concurrent generations from spending the same credit.

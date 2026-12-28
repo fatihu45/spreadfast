@@ -90,10 +90,10 @@ function renderEmail(kind, data, env = process.env) {
   switch (kind) {
     case 'quick_purchase':
     case 'admin_quick_purchase':
-      subject = kind === 'quick_purchase' ? 'Your SpreadFast Quick Ads credits are ready' : 'New Quick Ads credit purchase';
-      message = kind === 'quick_purchase' ? 'Your Quick Ads credit purchase was successful. Your credits are ready to use.' : 'A verified Quick Ads purchase has been credited to this account.';
+      subject = kind === 'quick_purchase' ? 'Your SpreadFast credits are ready' : 'New credit purchase';
+      message = kind === 'quick_purchase' ? 'Your credit purchase was successful. Your credits are ready to use across SpreadFast studios.' : 'A verified credit purchase has been added to this account.';
       details = [['Customer', d.name], ['Email', d.email], ['Account type', d.role], ['Payment', naira(d.amount)], ['Credits added', d.credits], ['Available credits', d.balance], ['Reference', d.reference], ['Purchase date', date(d.date)]];
-      cta = kind === 'quick_purchase' ? 'Create a Quick Ad' : 'View Quick Ads payments';
+      cta = kind === 'quick_purchase' ? 'Create a Quick Ad' : 'View credit purchases';
       path = kind === 'quick_purchase' ? (d.role === 'promoter' ? '/promoter/quick-ads' : '/company/quick-ads') : '/admin-portal';
       break;
     case 'withdrawal_requested':
@@ -110,13 +110,13 @@ function renderEmail(kind, data, env = process.env) {
       details = [['Amount', naira(d.amount)], ['Withdrawal ID', d.reference], ['Status', 'Paid'], ['Processed', date(d.date)]];
       cta = 'View wallet'; path = '/wallet'; break;
     case 'quick_payment_failed':
-      subject = "Your Quick Ads payment wasn't completed";
-      message = 'Paystack confirmed that this payment failed. No Quick Ads credits were added or deducted for this attempt. If your bank shows a debit, contact support with the reference.';
+      subject = "Your credit purchase wasn't completed";
+      message = 'Paystack confirmed that this payment failed. No credits were added or deducted for this attempt. If your bank shows a debit, contact support with the reference.';
       details = [['Attempted payment', naira(d.amount)], ['Reference', d.reference]];
       cta = 'Try again'; path = '/quickads/credits'; break;
     case 'quick_low':
     case 'quick_zero':
-      subject = kind === 'quick_low' ? "You're running low on Quick Ads credits" : "You've used your Quick Ads credits";
+      subject = kind === 'quick_low' ? "You're running low on credits" : "You've used your credits";
       message = 'Your latest Quick Ad was generated successfully. Purchase credits whenever you are ready to create more.';
       details = [['Available credits', d.balance]]; cta = 'Buy Credits'; path = '/quickads/credits'; break;
     case 'password_changed':

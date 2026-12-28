@@ -47,7 +47,7 @@ async function beginGeneration(DB, { userId, key, style, model, creditCost = 1, 
       fail('GENERATION_IN_PROGRESS', 'An ad is already being created. Please wait.');
     }
     if (!(allowFreePreview && account.freePreviewAvailable) && account.quickAdCredits < creditCost) {
-      fail('NO_QUICK_AD_CREDITS', 'You need Quick Ads credits to generate another ad.', 403);
+      fail('NO_QUICK_AD_CREDITS', 'You need credits to generate another ad.', 403);
     }
     if (user.quickAdGenerationLock) {
       await tx.QuickAdGeneration.updateOne({ id: user.quickAdGenerationLock, status: 'pending' },

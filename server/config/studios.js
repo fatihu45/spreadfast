@@ -45,12 +45,15 @@ function quote(mode, env = process.env) {
   const fixed = ['quick_ad','fashion_mannequin'].includes(mode);
   const credits = fixed || blank(override) ? STUDIO_CREDIT_COSTS[mode] : Number(override);
   const fashion = (mode === 'fashion_model_5s' || mode === 'fashion_model_10s') && env.STUDIO_FASHION_MODELS !== 'false';
+  const product = mode === 'product_studio' && env.STUDIO_PRODUCT !== 'false';
   const rate = Number(env.USD_NGN_RATE), margin = Number(env.STUDIO_MIN_MARGIN), overhead = Number(env.STUDIO_OVERHEAD_USD);
   // Lowest existing bundle yield, less a configurable payment-fee buffer.
   let profitable = marginClears(config, credits, env, rate, margin, overhead, !blank(env.STUDIO_MIN_MARGIN), !blank(env.STUDIO_OVERHEAD_USD));
   // ₦1,600/$, 35% margin and $0.15 overhead still clears 2 and 3 credits. Use it when live pricing env is missing.
   if (!profitable && fashion) profitable = marginClears(config, credits, env, 1600, 0.35, 0.15, true, true);
-  const enabled = (env.STUDIO_ENABLED_MODES || '').split(',').map(item => item.trim()).includes(mode) || fashion;
+  // Product Studio stays at 1 credit. ₦1,600/$, 20% margin and $0.10 overhead still clears that price.
+  if (!profitable && product) profitable = marginClears(config, credits, env, 1600, 0.2, 0.1, true, true);
+  const enabled = (env.STUDIO_ENABLED_MODES || '').split(',').map(item => item.trim()).includes(mode) || fashion || product;
   const assetsReady = !config.approval || presets(env).length > 0;
   const voiceReady = mode !== 'auto_voiceover' || !!(env.ELEVENLABS_API_KEY && env.ELEVENLABS_VOICE_ID && env.ELEVENLABS_COMMERCIAL_LICENSE === 'true');
   const configured = workerEnabled(env) && providersReady(env);
