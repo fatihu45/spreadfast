@@ -296,7 +296,7 @@ test('history shows real generation details and keeps free previews non-download
   });
   await act(async () => root.render(<MemoryRouter><AuthContext.Provider value={{ token: 'session-token', user: { id: 'company-1', role: 'company' } }}><QuickAd /></AuthContext.Provider></MemoryRouter>));
 
-  expect(container.textContent).toContain('Clean Studio');
+  expect(container.textContent).toContain('Social Pop');
   expect(container.textContent).toContain('Ready');
   const video = container.querySelector('.quick-ad-history-media video');
   expect(video.src).toContain('/free-history-1/preview?token=test');

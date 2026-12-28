@@ -25,9 +25,10 @@ export default function LandingPage() {
   const menuButton = useRef(null);
 
   const faqs = [
-    { q: 'What can I create with SpreadFast?', a: 'Create short product videos with Quick Ad, rotating outfit videos with Fashion Studio, and multi-scene ads with AI Commercial. Upload your product photos and choose the format that fits your business.' },
+    { q: 'What can I create with SpreadFast?', a: 'Create short product videos with Quick Ad, polished product ads from several photos with Product Studio, outfit videos with Fashion Studio, and multi-scene ads with AI Commercial. Upload your photos and choose the studio that fits.' },
     { q: 'How does Fashion Studio work?', a: 'Open Fashion Studio from Create and upload clear front and back photos of your outfit. SpreadFast creates an invisible-mannequin video. Add optional specifications to describe details that should stay consistent.' },
-    { q: 'How much does it cost?', a: 'Buy 1 credit for ₦1,700, 4 for ₦5,000, 8 for ₦10,000, or 16 for ₦20,000. Quick Ad uses 1 credit. AI Commercial shows the credits required for your selected tier before generation.' },
+    { q: 'How is Product Studio different from Quick Ad?', a: 'Quick Ad turns one photo into a short advertisement. Product Studio is for a dedicated product video: upload up to five photos of the same item and choose Clean Showcase, Cinematic Reveal, Gentle Rotation or Lifestyle.' },
+    { q: 'How much does it cost?', a: 'Buy credits in naira: 1 for ₦1,700, 4 for ₦5,000, 8 for ₦10,000, or 16 for ₦20,000. The same credit balance works in every studio. Quick Ad and Product Studio use 1 credit. Other studios show the cost before you generate.' },
     { q: 'Do I need editing experience?', a: 'No. Upload clear product photos, choose a style, and add your product details. SpreadFast handles the video generation. Review the result before publishing, because AI can change product details.' },
     { q: 'Can I add my brand?', a: 'Yes. Use the branding options in the workspace to add your brand name or logo. Check the preview to make sure the final ad represents your business accurately.' },
     { q: 'Where can I use my video?', a: 'Download eligible completed ads and share them on Instagram, TikTok, WhatsApp, or other channels. Free previews may require a credit purchase to unlock downloads. Generation time varies by product and demand.' },
@@ -85,7 +86,7 @@ export default function LandingPage() {
               <p className="landing-eyebrow"><span aria-hidden="true" />AI-powered advertising</p>
               <h1 id="landing-title">AI advertising,<br className="landing-title-break" /> Made <span className="landing-title-accent">simple</span></h1>
               <p className="landing-hero-description">
-                Create stunning video advertisements for fashion, cars, shoes, bags, and more. No expensive cameras, editing skills, or production teams required. Studio availability is shown below.
+                Create stunning video advertisements for fashion, shoes, bags and more. No expensive cameras, editing skills or production teams required.
               </p>
               <div className="landing-hero-actions">
                 <Link to="/create" className="sf-control sf-button sf-button--primary"><UiIcon name="video" /> Create Your First Ad</Link>
@@ -221,7 +222,7 @@ export default function LandingPage() {
                 <p>Turn one product photo into a short AI-powered video ad.</p>
                 <ul><li>No editing required</li><li>No design experience needed</li><li>Ready for social media</li></ul>
                 <Link to="/quick-ad" className="sf-control sf-button sf-button--primary">Create a Quick Ad</Link>
-                <Link to="/quickads/credits" className="landing-text-link">View Quick Ads pricing</Link>
+                <Link to="/quickads/credits" className="landing-text-link">Buy credits</Link>
               </article>
               <article className="landing-price-card">
                 <p className="landing-eyebrow">AI Commercial</p>

@@ -141,7 +141,7 @@ const firstLines = {
 const stylePhrases = {
   food: 'Create a premium food advertising scene around the original product.',
   reveal: 'Create a dramatic cinematic product advertising scene while preserving the exact uploaded product.',
-  studio: 'Create a clean premium studio advertising photograph of the exact uploaded product.',
+  studio: 'Create a vibrant Social Pop advertisement around the exact uploaded product.',
   social: 'Create an eye-catching modern social-media product advertising scene while preserving the exact uploaded product.'
 };
 for (const [style, firstLine] of Object.entries(firstLines)) {
@@ -439,7 +439,7 @@ test('a stalled upload times out without starting generation', async t => {
 
 test('no-credit accounts get the exact 403 before fal or Cloudinary is contacted', async t => {
   const f = await fixture(t, { credits: 0 });
-  assert.deepEqual(await f.send(), { status: 403, body: { success: false, code: 'NO_QUICK_AD_CREDITS', message: 'You need Quick Ads credits to generate another ad.' } });
+  assert.deepEqual(await f.send(), { status: 403, body: { success: false, code: 'NO_QUICK_AD_CREDITS', message: 'You need credits to generate another ad.' } });
   assert.equal(f.calls.length, 0);
 });
 

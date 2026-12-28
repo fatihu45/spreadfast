@@ -14,7 +14,8 @@ Shared direction: ads-marketing asset for SpreadFast; landscape 3:2, centered su
 - `product.webp`: A cognac leather handbag and cream leather shoes on a limestone plinth in a warm white studio.
 - `commercial.webp`: An unbranded amber perfume bottle on a dark emerald glossy pedestal, cinematic sunlight and botanical shadows.
 - `mannequin.webp`: An emerald embroidered Nigerian kaftan on an invisible mannequin; no person or visible stand, complete garment and sleeves, warm ivory studio.
-- `social.webp`: An unbranded glass bottle of orange juice with suspended orange slices and a delicate juice splash, warm ivory studio.
+- `social.webp`: An unbranded glass bottle of orange juice with suspended orange slices and a delicate juice splash, warm ivory studio. Used by Quick Ad Attention Grabber.
+- `social-pop.webp`: Coral and electric-teal sneakers on a saturated geometric podium, used only for the Quick Ad Social Pop style. Not the Product Studio still.
 
 ## People-led commercial revision
 

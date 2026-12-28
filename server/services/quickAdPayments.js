@@ -7,7 +7,7 @@ const { enqueueEmail } = require('./emailNotifications');
 const PURPOSE = 'quick_ad_credits';
 function assertCampaignPayment(transaction) {
   if (transaction?.purpose === PURPOSE) {
-    fail('WRONG_PAYMENT_PURPOSE', 'This payment purchases Quick Ads credits and cannot fund a campaign.', 400);
+    fail('WRONG_PAYMENT_PURPOSE', 'This payment purchases credits and cannot fund a campaign.', 400);
   }
 }
 function assertCreditPurchase(transaction) {
